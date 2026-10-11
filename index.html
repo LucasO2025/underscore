@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=DM+Sans:opsz,wght@9..40,300..700&family=JetBrains+Mono:wght@400;500;700&family=Anton&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400;1,8..60,500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=DM+Sans:opsz,wght@9..40,300..700&family=JetBrains+Mono:wght@400;500;700&family=Anton&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,700;1,8..60,400;1,8..60,500;1,8..60,700&display=swap"
     rel="stylesheet">
 
   <style>
@@ -872,6 +872,13 @@
       color: var(--quote-color, var(--accent));
       font-style: italic;
       font-weight: 500;
+    }
+
+    /* Destaque do autor (**frase**): negrito na cor de citação (accent), upright.
+       Segue o override de cor do slide, igual às citações. */
+    .slide-text .body .destaque {
+      font-weight: 700;
+      color: var(--quote-color, var(--accent));
     }
 
     /* Parágrafos dentro do body — quebra via \n\n no JSON.
@@ -2139,7 +2146,7 @@
     function italicizeQuotes(text) {
       return escapeHtml(text)
         .replace(/&#039;([^&]+?)&#039;/g, '<em>$1</em>')
-        .replace(/'([^']+?)'/g, '<em>$1</em>');
+        .replace(/(?<![\p{L}\d])'(.+?)'(?![\p{L}\d])/gu, '<em>$1</em>');
     }
 
     /* Grifo do slide de curiosidade: converte *termo* em <em> (acento itálico),
@@ -2148,14 +2155,22 @@
     function formatInline(text) {
       return escapeHtml(text)
         .replace(/&#039;([^&]+?)&#039;/g, '<em>$1</em>')
-        .replace(/'([^']+?)'/g, '<em>$1</em>')
+        .replace(/(?<![\p{L}\d])'(.+?)'(?![\p{L}\d])/gu, '<em>$1</em>')
         .replace(/\*([^*]+?)\*/g, '<em>$1</em>');
+    }
+
+    /* Destaque do autor: **frase** -> negrito na cor de citação (accent). SÓ no
+       corpo dos slides 1/2 (interpretationA/B, via formatBody). Roda DEPOIS do
+       escape e das aspas (italicizeQuotes) e antes de qualquer *simples* — no
+       corpo não há *simples*, então não há conflito. */
+    function aplicarDestaques(html) {
+      return html.replace(/\*\*([^*\n]+?)\*\*/g, '<strong class="destaque">$1</strong>');
     }
 
     /* Quebra em parágrafos a partir de \n\n no JSON. */
     function formatBody(text) {
       return String(text).split(/\n\n+/)
-        .map(chunk => '<p>' + italicizeQuotes(chunk) + '</p>')
+        .map(chunk => '<p>' + aplicarDestaques(italicizeQuotes(chunk)) + '</p>')
         .join('');
     }
 
@@ -2662,7 +2677,7 @@
       return escapeHtml(text)
         .replace(/\*\*([^*]+?)\*\*/g, '<strong>$1</strong>')
         .replace(/&#039;([^&]+?)&#039;/g, '<em>$1</em>')
-        .replace(/'([^']+?)'/g, '<em>$1</em>')
+        .replace(/(?<![\p{L}\d])'(.+?)'(?![\p{L}\d])/gu, '<em>$1</em>')
         .replace(/\*([^*]+?)\*/g, '<em>$1</em>');
     }
     function formatIndieBody(text) {
