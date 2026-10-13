@@ -1534,20 +1534,80 @@
       position: absolute; left: 60px; right: 60px; z-index: 5; overflow: hidden;
     }
 
-    /* SLIDE 2 — primeira escuta */
-    [data-linha="indie"] .in-s2 .in-num { font-size: 168px; }
-    /* corpo sem citação (slide 2 sempre; slide 3 quando não há artistQuote):
-       faixa central com texto centralizado. Vale pros dois via .in-bodyfill. */
+    /* ------- SLIDES 2 E 3 : MOBÍLIA EMPRESTADA (.in-t) -------
+       Mesma arquitetura dos slides de texto da linha principal (número-forma
+       com fantasma, barra pesada sangrada, rótulo na vertical à direita,
+       espinha na lateral do corpo), impressa por outro processo: a principal
+       é offset de duas chapas (desregistragem fina, duas cores da capa), a
+       indie é fotocópia de CHAPA ÚNICA — fantasma deslocado só no vermelho,
+       meio-tom grosso e espinha interrompida. O corpo segue em Bricolage: a
+       serif da principal é voz de ensaio, a sans é voz de descoberta.
+       Tudo escopado em .in-t porque o slide 4 compartilha .in-head /
+       .in-num / .in-lbl e não deve herdar nada disso. */
+
+    /* meio-tom de fotocópia: pontos de 16px contra os 9px finos da principal */
+    [data-linha="indie"] .in-t .in-half {
+      position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background-image: radial-gradient(circle, rgba(244,241,234,.14) 2px, transparent 2.7px);
+      background-size: 16px 16px;
+    }
+
+    /* barra pesada sangrada, na altura do topo do número */
+    [data-linha="indie"] .in-t .in-bar {
+      position: absolute; top: 150px; left: 0; right: 0; height: 22px;
+      background: var(--red); z-index: 2;
+    }
+
+    /* espinha interrompida: o traço que falhou na cópia. Os traços são
+       ELEMENTOS, não repeating-linear-gradient — o html2canvas 1.4.1 ignora
+       gradiente repetido (o linear simples ele desenha) e a espinha sumia no
+       PNG mesmo aparecendo no preview. Mesma saída da waveform do slide 4.
+       O overflow:hidden deixa o último traço cortar limpo na faixa. */
+    [data-linha="indie"] .in-t .in-spine {
+      position: absolute; left: 60px; top: 470px; bottom: 150px; width: 12px; z-index: 6;
+      overflow: hidden;
+    }
+    [data-linha="indie"] .in-t .in-spine i {
+      display: block; height: 28px; margin-bottom: 16px; background: var(--red);
+    }
+
+    /* número-forma + fantasma de chapa única (18px, mais grosseiro que os
+       14px da desregistragem da principal) */
+    [data-linha="indie"] .in-t .in-head { top: 152px; left: 52px; right: auto; }
+    [data-linha="indie"] .in-t .in-numwrap { position: relative; }
+    [data-linha="indie"] .in-t .in-num {
+      position: relative; z-index: 5; font-size: 300px; line-height: .74; color: #f4efe4;
+    }
+    [data-linha="indie"] .in-t .in-num.ghost {
+      position: absolute; top: 18px; left: 18px; z-index: 3; color: var(--red);
+    }
+
+    /* rótulo na vertical: giramos o bloco inteiro (fantasma + principal) com
+       transform: rotate — o html2canvas NÃO renderiza writing-mode, mesma
+       solução do F1 da principal. Origem top-left + left:1014 (=right:66) faz
+       a coluna descer a partir de top:470. Segue em Space Mono, não na
+       JetBrains da principal. */
+    [data-linha="indie"] .in-t .in-lblwrap {
+      position: absolute; top: 470px; left: 1014px; z-index: 6;
+      transform-origin: top left; transform: rotate(90deg); white-space: nowrap;
+    }
+    [data-linha="indie"] .in-t .in-lbl {
+      position: relative; z-index: 2; margin-top: 0; font-size: 24px; font-weight: 700;
+      letter-spacing: .34em; text-transform: uppercase; color: var(--red);
+    }
+    [data-linha="indie"] .in-t .in-lbl.ghost {
+      position: absolute; top: -6px; left: 6px; z-index: 1; color: rgba(244,239,228,.5);
+    }
+
+    /* corpo na faixa entre a barra e o rodapé, recuado da espinha */
     [data-linha="indie"] .in-bodyfill {
-      top: 400px; bottom: 150px; display: flex; align-items: center;
+      top: 470px; bottom: 150px; left: 104px; right: 132px;
+      display: flex; align-items: center;
     }
     [data-linha="indie"] .in-bodyfill > div { width: 100%; }
 
-    /* SLIDE 3 — o que passa batido (virada).
-       Corpo usa a faixa central inteira (.in-bodyfill); a citação do artista
-       foi movida para o slide 4. */
+    /* SLIDE 3 — o que passa batido (virada): um tom mais escuro que o 2. */
     [data-linha="indie"] .in-s3 { background: var(--paper2); }
-    [data-linha="indie"] .in-s3 .in-num { font-size: 168px; }
 
     /* SLIDE 4 — de onde vem */
     [data-linha="indie"] .in-s4 .in-num { font-size: 132px; }
@@ -1573,7 +1633,14 @@
     }
     [data-linha="indie"] .in-s4 .in-caption em { color: var(--accent-photo); font-style: italic; }
     /* citação separada do texto (margin-top:auto) mas erguida do rodapé */
-    [data-linha="indie"] .in-s4 .in-quote { margin-top: auto; margin-bottom: 90px; }
+    [data-linha="indie"] .in-s4 .in-quote { margin-top: auto; margin-bottom: 44px; }
+    /* Respiro mínimo acima da citação: quando o gancho/caption preenchem a
+       faixa, o margin-top:auto não tem folga pra distribuir e o bloco cola no
+       texto. A margem vai no elemento ANTERIOR (margens não colapsam em flex),
+       assim o auto continua empurrando pra baixo quando sobra espaço. O :has
+       limita o respiro ao último elemento antes da citação. */
+    [data-linha="indie"] .in-s4 .in-gancho:has(+ .in-quote),
+    [data-linha="indie"] .in-s4 .in-caption:has(+ .in-quote) { margin-bottom: 58px; }
 
     /* SLIDE 5 — encerramento */
     /* fundo tingido da capa (--paper2 injetado), o mais escuro da série; texto
@@ -2728,24 +2795,36 @@
     }
 
     function buildIndieTextSlide(d, { slideClass, num, label, body, idx, paperVars, wmPos }) {
-      // Slides 2 e 3: corpo centralizado na faixa central. A citação do artista
-      // vive no slide 4. Fundo tingido pela capa (--paper/--paper2 injetados) +
-      // marca d'água com metade da capa (esquerda no 2, direita no 3): ao deslizar
-      // 2->3 é uma panorâmica pela capa.
+      // Slides 2 e 3: mobília emprestada da linha principal (número-forma com
+      // fantasma, barra sangrada, rótulo na vertical, espinha), impressa como
+      // fotocópia de chapa única — ver o bloco .in-t no CSS. A citação do
+      // artista vive no slide 4. Fundo tingido pela capa (--paper/--paper2
+      // injetados) + marca d'água com metade da capa (esquerda no 2, direita
+      // no 3): ao deslizar 2->3 é uma panorâmica pela capa.
       // marca d'água: imagem dedicada dos slides 2/3 se houver, senão a capa.
       const wmSrc = state.slide23GrayUrl || state.slide23DataUrl || state.coverGrayUrl || state.coverDataUrl;
       const wm = wmSrc
         ? `<div class="in-wm" style="background-image:url('${wmSrc}');background-position:${wmPos || 'center'} center;"></div>`
         : '';
+      const lbl = escapeHtml(label);
       return `
-    <div class="slide ${slideClass}" style="${slideStyleVars(idx)}${paperVars || ''}">
+    <div class="slide ${slideClass} in-t" style="${slideStyleVars(idx)}${paperVars || ''}">
       ${wm}
       <div class="in-tscrim"></div>
+      <div class="in-half"></div>
+      <div class="in-bar"></div>
       <div class="grain"></div>
       ${indieBrand()}
       <div class="in-head">
-        <div class="in-num">${num}</div>
-        <div class="in-lbl">${escapeHtml(label)}</div>
+        <div class="in-numwrap">
+          <div class="in-num ghost">${num}</div>
+          <div class="in-num">${num}</div>
+        </div>
+      </div>
+      <div class="in-spine">${'<i></i>'.repeat(17)}</div>
+      <div class="in-lblwrap">
+        <div class="in-lbl ghost">${lbl}</div>
+        <div class="in-lbl">${lbl}</div>
       </div>
       <div class="in-band in-body in-bodyfill"><div>${formatIndieBody(body)}</div></div>
       <div class="in-foot">${escapeHtml(indieFootText(d))}</div>
