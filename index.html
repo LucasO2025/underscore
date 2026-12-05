@@ -509,7 +509,7 @@
       position: absolute;
       inset: 0;
       background-image:
-        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.13 0'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>");
+        var(--noise-slide, none);
       mix-blend-mode: overlay;
       opacity: 0.65;
       pointer-events: none;
@@ -1400,7 +1400,7 @@
     [data-linha="indie"] .grain {
       position: absolute; inset: 0; pointer-events: none; z-index: 4;
       opacity: .5;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-image: var(--noise-grain, none);
     }
 
     /* marca d'água: metade da capa apagada atrás do texto (slides 2 e 3).
@@ -2912,6 +2912,7 @@
     }
 
     function renderAll() {
+      clearPendingShares();
       const d = state.data;
       if (!d || !d.slides) {
         showMsg('JSON sem os campos esperados', 'error');
@@ -3014,7 +3015,11 @@
 
       // bind dos botões de download individual
       els.slidesContainer.querySelectorAll('button[data-i]').forEach(btn => {
-        btn.addEventListener('click', () => downloadSlide(parseInt(btn.dataset.i, 10)));
+        btn.addEventListener('click', () => {
+          if (firePendingShare(btn)) return;
+          downloadSlide(parseInt(btn.dataset.i, 10))
+            .catch(err => showMsg('falha ao baixar: ' + err.message, 'error'));
+        });
       });
 
       // onda decorativa do slide 4 indie (stage + preview)
@@ -3042,11 +3047,65 @@
     });
 
     /* =========================================================
+       GRÃO (ruído) — SVG rasterizado em PNG
+       O grão é um SVG com feTurbulence. Como background repetido, o
+       html2canvas desenha via createPattern — e o WebKit (Safari e TODO
+       navegador no iOS) marca como inseguro qualquer pattern de SVG: o
+       canvas fica "tainted" e o toBlob lança "the operation is insecure".
+       Solução: rasterizar o SVG num canvas com drawImage (que não contamina)
+       e usar o PNG resultante nas variáveis CSS. Preview e export ficam
+       idênticos em todos os navegadores.
+       ========================================================= */
+    const NOISE_SVG = {
+      '--noise-slide': { svg: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.13 0'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>", size: 240 },
+      '--noise-grain': { svg: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E", size: 140 },
+    };
+
+    /* Fallback se a rasterização do SVG falhar: ruído preto com alfa
+       aleatório, mesma faixa de opacidade do feColorMatrix do SVG. */
+    function jsNoisePng(size, alphaMax) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const g = c.getContext('2d');
+      const img = g.createImageData(size, size);
+      for (let i = 0; i < img.data.length; i += 4) {
+        const n = (Math.random() + Math.random()) / 2; // centrado em 0.5
+        img.data[i + 3] = Math.round(n * alphaMax * 255);
+      }
+      g.putImageData(img, 0, 0);
+      return c.toDataURL('image/png');
+    }
+
+    function rasterizeSvg(src, size) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const c = document.createElement('canvas');
+            c.width = c.height = size;
+            c.getContext('2d').drawImage(img, 0, 0, size, size);
+            resolve(c.toDataURL('image/png'));
+          } catch (e) { resolve(null); }
+        };
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    const noiseReady = Promise.all(Object.entries(NOISE_SVG).map(async ([prop, n]) => {
+      const alphaMax = prop === '--noise-slide' ? 0.13 : 0.6;
+      const png = (await rasterizeSvg(n.svg, n.size)) || jsNoisePng(n.size, alphaMax);
+      document.documentElement.style.setProperty(prop, `url("${png}")`);
+    }));
+
+    /* =========================================================
        EXPORT \u2014 PNG por slide
        ========================================================= */
 
+    /* iPadOS se identifica como Mac: detecta pelo touch. */
     function isIOS() {
-      return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      return /iPad|iPhone|iPod/.test(navigator.userAgent)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
 
     function triggerBlobDownload(blob, filename) {
@@ -3060,17 +3119,53 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    /* Salvar o PNG de forma adequada ao dispositivo:
-       1) iOS Safari ignora <a download> → abre em nova aba para long-press salvar
-       2) Desktop/Android → download direto via <a download> */
-    async function saveBlob(blob, filename) {
-      if (isIOS()) {
-        const url = URL.createObjectURL(blob);
-        window.open(url, '_blank');
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-        return;
-      }
-      triggerBlobDownload(blob, filename);
+    /* iOS: o share sheet ("Salvar imagem" → Fotos) é o caminho bom. Mas o
+       Safari só aceita navigator.share() (e window.open) DENTRO do toque do
+       usuário — depois do await do html2canvas o gesto já expirou e a chamada
+       é bloqueada em silêncio. Por isso o fluxo no iOS é em dois toques:
+       1º toque renderiza e "arma" o botão; 2º toque abre o share sheet com os
+       arquivos já prontos, chamando share() de forma síncrona no clique. */
+    function useShareFlow(files) {
+      return isIOS() && !!navigator.share && !!navigator.canShare
+        && navigator.canShare({ files });
+    }
+
+    const pendingShare = new Map(); // botão → { files, original }
+
+    function armShare(btn, files, label, original) {
+      pendingShare.set(btn, { files, original });
+      btn.textContent = label;
+      btn.disabled = false;
+      btn.classList.add('share-ready');
+    }
+
+    function disarmShare(btn) {
+      const p = pendingShare.get(btn);
+      if (!p) return null;
+      pendingShare.delete(btn);
+      btn.textContent = p.original;
+      btn.classList.remove('share-ready');
+      return p;
+    }
+
+    /* Chamado no clique: se o botão está armado, abre o share sheet e
+       devolve true. share() tem que ser a primeira coisa — nada de await antes. */
+    function firePendingShare(btn) {
+      const p = disarmShare(btn);
+      if (!p) return false;
+      navigator.share({ files: p.files }).catch(err => {
+        if (err.name !== 'AbortError') showMsg('falha ao salvar: ' + err.message, 'error');
+      });
+      return true;
+    }
+
+    /* Slides mudaram (renderAll) → arquivos armados ficaram velhos. */
+    function clearPendingShares() {
+      for (const btn of [...pendingShare.keys()]) disarmShare(btn);
+    }
+
+    function toPngFile(blob, filename) {
+      return new File([blob], filename, { type: 'image/png' });
     }
 
     async function downloadSlide(i) {
@@ -3081,11 +3176,12 @@
        restore() que volta o label original. */
     function lockSlideButton(i, initialText) {
       const btn = els.slidesContainer && els.slidesContainer.querySelector(`button[data-i="${i}"]`);
-      if (!btn) return { set: () => {}, restore: () => {} };
+      if (!btn) return { btn: null, original: '', set: () => {}, restore: () => {} };
       const original = btn.textContent;
       btn.disabled = true;
       btn.textContent = initialText;
       return {
+        btn, original,
         set: (txt) => { btn.textContent = txt; },
         restore: () => { btn.textContent = original; btn.disabled = false; },
       };
@@ -3098,21 +3194,22 @@
     const EXPORT_SCALE = 2;
 
     async function downloadSlidePng(i) {
-      const stageEl = document.getElementById('stage-slide-' + i);
-      if (!stageEl) return;
       const ui = lockSlideButton(i, 'renderizando…');
-
+      let armed = false;
       try {
-        const canvas = await html2canvas(stageEl.firstElementChild, {
-          width: 1080, height: 1350,
-          windowWidth: 1080, windowHeight: 1350,
-          scale: EXPORT_SCALE, useCORS: true, backgroundColor: null, logging: false,
-        });
+        const blob = await renderSlideBlob(i);
+        if (!blob) throw new Error('não foi possível gerar o png');
+        const filename = exportFilenameBase(i) + '.png';
+        const files = [toPngFile(blob, filename)];
+        if (ui.btn && useShareFlow(files)) {
+          armShare(ui.btn, files, 'toque p/ salvar', ui.original);
+          armed = true;
+          return;
+        }
         ui.set('salvando…');
-        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-        await saveBlob(blob, exportFilenameBase(i) + '.png');
+        triggerBlobDownload(blob, filename);
       } finally {
-        ui.restore();
+        if (!armed) ui.restore();
       }
     }
 
@@ -3123,45 +3220,72 @@
     async function renderSlideBlob(i) {
       const stageEl = document.getElementById('stage-slide-' + i);
       if (!stageEl) return null;
+      await noiseReady;
       const canvas = await html2canvas(stageEl.firstElementChild, {
         width: 1080, height: 1350,
         windowWidth: 1080, windowHeight: 1350,
         scale: EXPORT_SCALE, useCORS: true, backgroundColor: null, logging: false,
       });
-      return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      // libera a memória do canvas na hora (o iOS tem teto baixo de memória de canvas)
+      canvas.width = canvas.height = 0;
+      return blob;
     }
 
-    /* No mobile, browsers bloqueiam múltiplos downloads programáticos em sequência —
-       só o primeiro <a download> dispara, os demais são descartados silenciosamente.
-       Solução: zipa os 5 PNGs e baixa em um único arquivo. No PC mantém o
-       comportamento original (5 PNGs separados). */
+    /* Celular, três caminhos:
+       - iOS: renderiza os 5 e arma o botão; o 2º toque abre o share sheet com
+         as 5 imagens ("Salvar 5 imagens" → Fotos). Zip no iOS só cai no Arquivos.
+       - Android/mobile: browsers bloqueiam vários downloads programáticos em
+         sequência, então zipa os 5 PNGs num arquivo só.
+       - PC: 5 PNGs separados. */
     async function downloadAllSlides() {
-      els.downloadAll.disabled = true;
-      const originalTxt = els.downloadAll.textContent;
+      const btn = els.downloadAll;
+      btn.disabled = true;
+      const originalTxt = btn.textContent;
+      let armed = false;
       try {
-        if (isMobileViewport() && typeof JSZip !== 'undefined') {
+        if (isIOS() && navigator.share && navigator.canShare) {
+          const files = [];
+          for (let i = 0; i < 5; i++) {
+            btn.textContent = `gerando ${i + 1}/5`;
+            const blob = await renderSlideBlob(i);
+            if (blob) files.push(toPngFile(blob, exportFilenameBase(i) + '.png'));
+          }
+          if (files.length && navigator.canShare({ files })) {
+            armShare(btn, files, `toque p/ salvar ${files.length}`, originalTxt);
+            armed = true;
+            return;
+          }
+          // sem suporte a compartilhar arquivos: baixa um por um
+          for (const f of files) {
+            triggerBlobDownload(f, f.name);
+            await new Promise(r => setTimeout(r, 350));
+          }
+        } else if (isMobileViewport() && typeof JSZip !== 'undefined') {
           const zip = new JSZip();
           for (let i = 0; i < 5; i++) {
-            els.downloadAll.textContent = `gerando ${i + 1}/5`;
+            btn.textContent = `gerando ${i + 1}/5`;
             const blob = await renderSlideBlob(i);
             if (blob) zip.file(exportFilenameBase(i) + '.png', blob);
           }
-          els.downloadAll.textContent = 'zipando…';
+          btn.textContent = 'zipando…';
           const zipBlob = await zip.generateAsync({ type: 'blob' });
           const zipName = `underscore-${state.data.id}-${state.data.artist}-${state.data.song}`
             .toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
             .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.zip';
-          await saveBlob(zipBlob, zipName);
+          triggerBlobDownload(zipBlob, zipName);
         } else {
           for (let i = 0; i < 5; i++) {
-            els.downloadAll.textContent = `baixando ${i + 1}/5 (png)`;
+            btn.textContent = `baixando ${i + 1}/5 (png)`;
             await downloadSlide(i);
             await new Promise(r => setTimeout(r, 350));
           }
         }
       } finally {
-        els.downloadAll.textContent = originalTxt;
-        els.downloadAll.disabled = false;
+        if (!armed) {
+          btn.textContent = originalTxt;
+          btn.disabled = false;
+        }
       }
     }
 
@@ -3697,6 +3821,7 @@
     });
 
     els.downloadAll.addEventListener('click', () => {
+      if (firePendingShare(els.downloadAll)) return;
       downloadAllSlides().catch(err => showMsg('falha ao baixar: ' + err.message, 'error'));
     });
 
@@ -3841,6 +3966,7 @@
 
       const btn=document.getElementById('gen-reel'); const orig=btn?btn.textContent:'';
       if(btn){ btn.disabled=true; btn.textContent='preparando…'; }
+      let armed=false;
 
       const W=REEL.W, H=REEL.H, ML=REEL.ML;
       const DUR = family==='tipografica' ? 7.5 : REEL.TOTAL;
@@ -4027,17 +4153,28 @@
         const safe=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
         const base=`underscore-${state.data.id}-${safe(state.data.artist)}-${safe(state.data.song)}-reel-${family}`;
         if(btn) btn.textContent='salvando…';
-        await saveBlob(new Blob(chunks,{type:mime}), base+'.'+ext);
+        const videoBlob=new Blob(chunks,{type:mime});
+        const videoFiles=[new File([videoBlob], base+'.'+ext, {type:mime})];
+        if(btn && useShareFlow(videoFiles)){
+          // iOS: o gesto do toque já expirou durante a gravação → 2º toque salva
+          armShare(btn, videoFiles, 'toque p/ salvar o reel', orig||'gerar reel (9:16)');
+          armed=true;
+        } else {
+          triggerBlobDownload(videoBlob, base+'.'+ext);
+        }
         showMsg(`reel ${family} gerado (${ext.toUpperCase()}, ${DUR.toFixed(1)}s, mudo). adicione a música oficial pela biblioteca do Instagram ao postar.`,'info',8000);
       } catch(err){
         showMsg('falha ao gerar o reel: '+(err&&err.message?err.message:err),'error',8000);
       } finally {
         canvas.remove();
-        if(btn){ btn.disabled=false; btn.textContent=orig||'gerar reel (9:16)'; }
+        if(btn && !armed){ btn.disabled=false; btn.textContent=orig||'gerar reel (9:16)'; }
       }
     }
 
-    document.getElementById('gen-reel').addEventListener('click', () => { generateReel(); });
+    document.getElementById('gen-reel').addEventListener('click', e => {
+      if (firePendingShare(e.currentTarget)) return;
+      generateReel();
+    });
 
     /* =========================================================
        OCR — importar texto de posts antigos (Tesseract.js, lazy-load)
