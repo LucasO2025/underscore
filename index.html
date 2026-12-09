@@ -2044,7 +2044,7 @@
             <option value="cor">sempre colorido</option>
             <option value="pb">sempre p&amp;b</option>
           </select>
-          <p class="hint" style="margin-top:8px;">a capa entra original. a cor dominante é a 1ª da desregistragem; os detalhes usam a cor das barras.</p>
+          <p class="hint" style="margin-top:8px;">a capa entra original. a cor dominante é a 1ª da desregistragem; os detalhes usam a cor das barras. a sombra do "veredito" é calculada, a não ser que você mude a 2ª cor à mão.</p>
         </div>
       </div>
 
@@ -2186,6 +2186,7 @@
       aba: 'musica',
       // Cartão de notas: 'auto' | 'cor' | 'pb' e a fração de pixels coloridos da capa.
       notasModo: 'auto',
+      misreg2Manual: false,       // 2ª cor da desregistragem escolhida à mão (o cartão de notas respeita)
       coverColorida: 1,
     };
 
@@ -3065,7 +3066,10 @@
       }
       const dom = ntDominante();
       const { h, s } = hexToHsl(dom);
-      const m2 = (state.principalMisreg && state.principalMisreg[1]) || deriveMisreg2(dom);
+      // sombra do rótulo vertical: calculada da dominante, a não ser que a 2ª
+      // cor da desregistragem tenha sido escolhida à mão (a 2ª cor puxada da
+      // capa pode ser clara demais e borrar o rótulo)
+      const m2 = (state.misreg2Manual && state.principalMisreg && state.principalMisreg[1]) || deriveMisreg2(dom);
       return {
         bg: i === 0 ? hslToHex(h, 32, 6) : hslToHex(h, 30, 13),
         fg: NT_PAPEL, accent: dom, m1: dom, m2,
@@ -3680,6 +3684,7 @@
       const pal = extractPalette(state.coverImage, 3);
       const c1 = (pal[0] && pal[0].hex) || state.accent;
       const c2 = (pal[1] && pal[1].hex) || (pal[0] && pal[0].hex) || state.accent;
+      state.misreg2Manual = false;
       applyMisreg(c1, c2);
     }
     /* 2ª cor da desregistragem derivada do acento (matiz deslocado): mantém o
@@ -3707,12 +3712,14 @@
     /* Aplica a desregistragem derivada do acento (número = acento, rótulo = 2ª
        cor). Usada quando o usuário muda o acento. */
     function misregFromAccent() {
+      state.misreg2Manual = false;
       applyMisreg(state.accent, deriveMisreg2(state.accent));
     }
     els.misreg1.addEventListener('input', (e) => {
       applyMisreg(e.target.value, (state.principalMisreg && state.principalMisreg[1]) || e.target.value);
     });
     els.misreg2.addEventListener('input', (e) => {
+      state.misreg2Manual = true;
       applyMisreg((state.principalMisreg && state.principalMisreg[0]) || e.target.value, e.target.value);
     });
     els.misregExtract.addEventListener('click', () => {
@@ -4036,7 +4043,7 @@
     setupTonePicker({ toggleId: 'misreg1-tone', gridId: 'misreg1-grid', codeId: 'misreg1-code', codeApplyId: 'misreg1-code-apply',
       apply: hex => applyMisreg(hex, _m1()), current: () => state.principalMisreg && state.principalMisreg[0] });
     setupTonePicker({ toggleId: 'misreg2-tone', gridId: 'misreg2-grid', codeId: 'misreg2-code', codeApplyId: 'misreg2-code-apply',
-      apply: hex => applyMisreg(_m0(), hex), current: () => state.principalMisreg && state.principalMisreg[1] });
+      apply: hex => { state.misreg2Manual = true; applyMisreg(_m0(), hex); }, current: () => state.principalMisreg && state.principalMisreg[1] });
     setupTonePicker({ toggleId: 'bars-tone', gridId: 'bars-grid', codeId: 'bars-code', codeApplyId: 'bars-code-apply',
       apply: hex => applyBars(hex), current: () => state.principalBars });
 
