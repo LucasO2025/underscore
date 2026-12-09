@@ -3088,11 +3088,19 @@
     function ntOverall(d) {
       const mean = d.tracks.reduce((s, t) => s + t.score, 0) / d.tracks.length;
       const rounded = Math.round(mean * 10) / 10;
+      // ajuste do conjunto (-1 a +1, em meio ponto): o disco é mais ou menos que
+      // a soma das faixas. A nota do disco é a média mais o ajuste, até 10.
+      if (typeof d.conjunto === 'number' && d.conjunto !== 0) {
+        const v = Math.min(10, Math.max(0, Math.round((rounded + d.conjunto) * 10) / 10));
+        return { value: v, kind: 'conjunto', mean: rounded, ajuste: d.conjunto };
+      }
       if (typeof d.overall === 'number') {
         return { value: d.overall, kind: d.overall === rounded ? 'média' : 'impressão', mean: rounded };
       }
       return { value: rounded, kind: 'média', mean: rounded };
     }
+    // "+1", "-0,5"
+    const ntAjuste = (c) => (c > 0 ? '+' : '\u2212') + (Math.abs(c) % 1 ? Math.abs(c).toFixed(1).replace('.', ',') : String(Math.abs(c)));
     // melhor/pior: o que vier no JSON, senão a maior/menor nota (a primeira, no empate)
     function ntPick(d, key, cmp) {
       const named = d.verdict && d.verdict[key];
@@ -3117,10 +3125,14 @@
     const ntVlabel = (txt) => `<div class="nt-vlabel"><div class="nt-ghost">${escapeHtml(txt)}</div><div class="nt-fg">${escapeHtml(txt)}</div></div>`;
 
     // capa + nota + álbum; o mesmo nos dois cartões, mudam só os tamanhos
-    function ntTopo(d) {
+    function ntTopo(d, veredito) {
       const o = ntOverall(d);
       const n = d.tracks.length;
-      const kind = o.kind === 'média' ? `média de ${n} faixas` : `nota de impressão · média ${ntFmt(o.mean)}`;
+      // com ajuste do conjunto, a conta vai numa segunda linha: "média 9,4 · conjunto +1".
+      // No veredito a conta fica de fora: o cartão 1 já mostra, e o título precisa do espaço.
+      const meta = o.kind === 'conjunto'
+        ? (veredito ? escapeHtml(d.artist) : `${escapeHtml(d.artist)}<br><b>média ${ntFmt(o.mean)} · conjunto ${ntAjuste(o.ajuste)}</b>`)
+        : `${escapeHtml(d.artist)} · <b>${o.kind === 'média' ? `média de ${n} faixas` : `nota de impressão · média ${ntFmt(o.mean)}`}</b>`;
       return `<div class="nt-head">
           <div class="nt-cover-wrap"><div class="nt-shadow"></div>
             <div class="nt-cover" style="background-image:url('${state.coverDataUrl}')"></div></div>
@@ -3128,7 +3140,7 @@
             ${ntBig(ntFmt(o.value))}
             <div class="nt-album">
               <div class="nt-t">${escapeHtml(d.album)}</div>
-              <div class="nt-m">${escapeHtml(d.artist)} · <b>${kind}</b></div>
+              <div class="nt-m">${meta}</div>
             </div>
           </div>
         </div>`;
@@ -3167,7 +3179,7 @@
       const sc = (t) => (t.score == null ? '' : `<div class="nt-sc">${ntFmt(t.score)}</div>`);
       return `<div class="nt-card nt-ver${ntEhPb() ? ' nt-pb' : ''}" style="${ntVars(1)}">
         ${ntChrome(d, true)}
-        ${ntTopo(d)}
+        ${ntTopo(d, true)}
         ${ntVlabel('veredito')}
         <div class="nt-body">
           <div><div class="nt-k">o que funciona</div><div class="nt-p">${escapeHtml(v.funciona || '')}</div></div>
@@ -3207,6 +3219,7 @@
       if (d.year == null) return 'JSON de notas sem "year"';
       const bad = d.tracks.find((t) => !t || !t.title || typeof t.score !== 'number' || t.score < 0 || t.score > 10);
       if (bad) return `faixa inválida: "${(bad && bad.title) || '?'}" (precisa de title e score de 0 a 10, número)`;
+      if (d.conjunto != null && ![-1, -0.5, 0, 0.5, 1].includes(d.conjunto)) return '"conjunto" vai de -1 a 1, em meio ponto';
       return '';
     }
     // avisos que não impedem gerar: texto acima do limite
@@ -4551,7 +4564,7 @@
     const jsonPorAba = { musica: '', album: '' };
     const PLACEHOLDER_JSON = {
       musica: els.jsonInput.getAttribute('placeholder'),
-      album: '{"linha":"notas","artist":"...","album":"...","year":2007,"tracks":[{"title":"...","score":9}],"verdict":{"funciona":"...","tropeca":"...","best":"...","fecho":"..."}}',
+      album: '{"linha":"notas","artist":"...","album":"...","year":2007,"tracks":[{"title":"...","score":9}],"conjunto":0.5,"verdict":{"funciona":"...","tropeca":"...","best":"...","fecho":"..."}}',
     };
     function trocarAba(aba) {
       if (aba === state.aba) return;
