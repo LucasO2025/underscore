@@ -137,62 +137,67 @@
     .card .vlabel .ghost { position: absolute; top: -6px; left: 6px; z-index: 1; color: var(--misreg2); }
 
     /* ---------------- cartão 1 · notas ---------------- */
+    /* topo: capa grande à esquerda; à direita a nota e, embaixo dela, o nome
+       do álbum, que encolhe até caber (ver ajustarTitulos) */
+    .c-notas { --head-h: 380px; --list-top: 540px; }
     .c-notas .head {
-      position: absolute; top: 112px; left: 52px; right: 60px; z-index: 5;
-      display: flex; align-items: flex-start; gap: 36px;
+      position: absolute; top: 112px; left: 60px; right: 60px; z-index: 5;
+      display: flex; align-items: flex-start; gap: 44px;
     }
-    .c-notas .big { font-size: 320px; }
+    /* sombra chapada na cor dominante como elemento próprio: o html2canvas
+       pinta box-shadow por cima da imagem de fundo */
+    .c-notas .cover-wrap { flex: none; position: relative; width: var(--head-h); height: var(--head-h); }
+    .c-notas .cover-wrap .shadow { position: absolute; top: 12px; left: 12px; width: 100%; height: 100%; background: var(--misreg1); }
+    .c-notas .cover {
+      position: relative; width: 100%; height: 100%;
+      background-size: cover; background-position: center; background-color: var(--ink);
+    }
+    .c-notas .cover.empty {
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace; font-size: 14px; letter-spacing: .2em;
+      color: rgba(244,241,234,.4); text-transform: uppercase; border: 1px dashed rgba(244,241,234,.25);
+      background-image: linear-gradient(rgba(244,241,234,.06), rgba(244,241,234,.06));
+    }
+    .c-notas .side { flex: 1; min-width: 0; height: var(--head-h); display: flex; flex-direction: column; }
+    /* a vírgula do Anton desce abaixo da caixa (line-height .74): a margem
+       reserva esse espaço, mais o deslocamento da cópia desregistrada */
+    .c-notas .big { flex: none; font-size: 260px; margin-bottom: calc(.2em + 14px); }
     .c-notas .album {
-      flex: 1; min-width: 0; padding-top: 104px; display: flex; flex-direction: column; gap: 14px;
+      flex: 1; min-height: 0; overflow: hidden;
+      display: flex; flex-direction: column; justify-content: flex-end; gap: 12px;
     }
     .c-notas .album .t {
       font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 46px;
       line-height: 1.02; letter-spacing: -.035em;
     }
-    .c-notas .album .a {
-      font-family: 'JetBrains Mono', monospace; font-size: 15px; letter-spacing: .22em;
-      text-transform: uppercase; color: rgba(244,241,234,.72);
-    }
     .c-notas .album .m {
-      font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: .16em;
-      text-transform: uppercase; color: var(--bars);
+      font-family: 'JetBrains Mono', monospace; font-size: 14px; letter-spacing: .2em;
+      text-transform: uppercase; color: rgba(244,241,234,.72); white-space: nowrap;
     }
-    /* sombra chapada na cor dominante como elemento próprio: o html2canvas
-       pinta box-shadow por cima da imagem de fundo */
-    .c-notas .cover-wrap { flex: none; position: relative; width: 200px; height: 200px; margin-top: 104px; }
-    .c-notas .cover-wrap .shadow { position: absolute; top: 10px; left: 10px; width: 200px; height: 200px; background: var(--misreg1); }
-    .c-notas .cover {
-      position: relative; width: 200px; height: 200px;
-      background-size: cover; background-position: center; background-color: var(--ink);
-    }
-    .c-notas .cover.empty {
-      display: flex; align-items: center; justify-content: center;
-      font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .2em;
-      color: rgba(244,241,234,.4); text-transform: uppercase; border: 1px dashed rgba(244,241,234,.25);
-      background-image: linear-gradient(rgba(244,241,234,.06), rgba(244,241,234,.06));
-    }
+    .c-notas .album .m b { font-weight: 400; color: var(--bars); }
 
-    .c-notas .list { position: absolute; left: 104px; right: 132px; top: 470px; bottom: 150px; z-index: 6; display: flex; }
-    .c-notas .col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+    .c-notas .spine, .c-notas .vlabel { top: var(--list-top); }
+    .c-notas .list { position: absolute; left: 104px; right: 132px; top: var(--list-top); bottom: 150px; z-index: 6; display: flex; }
+    .c-notas .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    /* cada faixa ocupa a mesma altura; fio fino entre elas, sem barra de nota */
+    .c-notas .tr { flex: 1; display: grid; align-items: center; border-bottom: 1px solid rgba(244,241,234,.09); }
+    .c-notas .tr:last-child, .c-notas .tr.vazia { border-bottom: 0; }
+    .c-notas .n { font-family: 'JetBrains Mono', monospace; color: rgba(244,241,234,.45); }
+    .c-notas .nm { font-family: 'Source Serif 4', Georgia, serif; }
+    .c-notas .sc { font-family: 'JetBrains Mono', monospace; font-weight: 700; text-align: right; }
 
     /* uma coluna (até 12 faixas) */
-    .c-notas .list.one .tr {
-      display: grid; grid-template-columns: 52px 1fr 230px 78px; align-items: center; column-gap: 18px;
-    }
-    .c-notas .list.one .n { font-family: 'JetBrains Mono', monospace; font-size: 16px; letter-spacing: .1em; color: rgba(244,241,234,.45); }
-    .c-notas .list.one .nm { font-family: 'Source Serif 4', Georgia, serif; font-size: 31px; line-height: 1.15; }
-    .c-notas .list.one .track { height: 12px; background: rgba(244,241,234,.09); position: relative; }
-    .c-notas .list.one .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--bars); }
-    .c-notas .list.one .sc { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 28px; text-align: right; }
+    .c-notas .list.one .tr { grid-template-columns: 52px 1fr 90px; column-gap: 18px; }
+    .c-notas .list.one .n { font-size: 16px; letter-spacing: .1em; }
+    .c-notas .list.one .nm { font-size: 31px; line-height: 1.15; }
+    .c-notas .list.one .sc { font-size: 30px; }
 
     /* duas colunas (acima de 12 faixas) */
-    .c-notas .list.two { gap: 44px; }
-    .c-notas .list.two .tr { display: grid; grid-template-columns: 34px 1fr 54px; column-gap: 10px; row-gap: 7px; align-items: end; }
-    .c-notas .list.two .n { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: rgba(244,241,234,.45); padding-bottom: 3px; }
-    .c-notas .list.two .nm { font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; line-height: 1.12; }
-    .c-notas .list.two .sc { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 20px; text-align: right; padding-bottom: 2px; }
-    .c-notas .list.two .track { grid-column: 2 / 4; height: 6px; background: rgba(244,241,234,.09); position: relative; }
-    .c-notas .list.two .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--bars); }
+    .c-notas .list.two { gap: 48px; }
+    .c-notas .list.two .tr { grid-template-columns: 34px 1fr 58px; column-gap: 10px; }
+    .c-notas .list.two .n { font-size: 13px; }
+    .c-notas .list.two .nm { font-size: 23px; line-height: 1.14; }
+    .c-notas .list.two .sc { font-size: 22px; }
 
     /* nota máxima: o número ganha a cor dominante */
     .c-notas .tr.max .sc { color: var(--accent-text); }
@@ -230,6 +235,7 @@
         <span class="lbl">Exemplo</span>
         <div class="row">
           <button type="button" data-preset="rainbows" class="on">10 faixas</button>
+          <button type="button" data-preset="am">13 faixas · título longo</button>
           <button type="button" data-preset="pablo">20 faixas</button>
         </div>
       </div>
@@ -298,6 +304,22 @@
             ['Jigsaw Falling Into Place', 9], ['Videotape', 9.5],
           ].map(([title, score]) => ({ title, score })),
           verdict: { funciona: PLACEHOLDER.funciona, tropeca: PLACEHOLDER.tropeca, best: 'Reckoner', fecho: PLACEHOLDER.fecho },
+        },
+      },
+      am: {
+        accent: '#9a7b62',
+        data: {
+          artist: 'Arctic Monkeys', album: "Whatever People Say I Am, That's What I'm Not", year: 2006,
+          // notas de teste de layout, não opinião
+          tracks: [
+            ['The View from the Afternoon', 9], ['I Bet You Look Good on the Dancefloor', 9.5],
+            ['Fake Tales of San Francisco', 9], ['Dancing Shoes', 7.5],
+            ["You Probably Couldn't See for the Lights but You Were Staring Straight at Me", 8],
+            ['Still Take You Home', 8], ['Riot Van', 8.5], ['Red Light Indicates Doors Are Secured', 7],
+            ['Mardy Bum', 9], ['Perhaps Vampires Is a Bit Strong But...', 7.5], ['When the Sun Goes Down', 9],
+            ['From the Ritz to the Rubble', 8], ['A Certain Romance', 10],
+          ].map(([title, score]) => ({ title, score })),
+          verdict: { funciona: PLACEHOLDER.funciona, tropeca: PLACEHOLDER.tropeca, fecho: PLACEHOLDER.fecho },
         },
       },
       pablo: {
@@ -433,33 +455,45 @@
       return `--accent:${a};--misreg1:${a};--misreg2:${misreg2From(a)};--bars:${barsFrom(a, state.barsMode)};` +
         `--accent-text:${accentTextFrom(a)};--ink:${inkFrom(a)};--ink2:${inkLightFrom(a)};--noise:${NOISE};`;
     }
+    // rodapé: artista / álbum; se não couber ao lado da assinatura, artista / ano
+    function rodape(d) {
+      const longo = `${d.artist} / ${d.album}`;
+      return (longo.length <= 40 ? longo : `${d.artist} / ${d.year}`).toUpperCase();
+    }
     function chrome(d) {
       return `
         <div class="half"></div><div class="noise"></div><div class="bar"></div><div class="spine"></div>
         <div class="top-row"><span><span class="dot"></span>underscore</span><span>${esc(d.year)}</span></div>
-        <div class="foot-row"><span>${esc(d.artist.toUpperCase())} / ${esc(d.album.toUpperCase())}</span><span class="sig">underscore</span></div>`;
+        <div class="foot-row"><span>${esc(rodape(d))}</span><span class="sig">underscore</span></div>`;
     }
     const big = (txt) => `<div class="big"><div class="ghost">${esc(txt)}</div><div class="fg">${esc(txt)}</div></div>`;
     const vlabel = (txt) => `<div class="vlabel"><div class="ghost">${esc(txt)}</div><div class="fg">${esc(txt)}</div></div>`;
 
     function trackRow(t, i, max) {
-      const pct = Math.max(0, Math.min(100, t.score * 10));
       return `<div class="tr${t.score === max ? ' max' : ''}">
         <span class="n">${String(i + 1).padStart(2, '0')}</span>
         <span class="nm">${esc(t.title)}</span>
-        <span class="track"><span class="fill" style="width:${pct}%"></span></span>
         <span class="sc">${fmt(t.score)}</span>
       </div>`;
     }
-    // no layout de duas colunas a barra fica embaixo do nome: muda a ordem
-    function trackRowTwo(t, i, max) {
-      const pct = Math.max(0, Math.min(100, t.score * 10));
-      return `<div class="tr${t.score === max ? ' max' : ''}">
-        <span class="n">${String(i + 1).padStart(2, '0')}</span>
-        <span class="nm">${esc(t.title)}</span>
-        <span class="sc">${fmt(t.score)}</span>
-        <span class="track"><span class="fill" style="width:${pct}%"></span></span>
-      </div>`;
+
+    // o nome do álbum começa em 46px e encolhe até caber no espaço sob a nota.
+    // mede a soma dos filhos: com justify-content:flex-end o que transborda
+    // vai para cima, e o scrollHeight não enxerga esse lado
+    function ajustarTitulos(root) {
+      root.querySelectorAll('.c-notas .album').forEach((box) => {
+        const t = box.querySelector('.t');
+        const m = box.querySelector('.m');
+        const gap = parseFloat(getComputedStyle(box).rowGap) || 0;
+        const ocupa = () => t.offsetHeight + gap + m.offsetHeight;
+        let size = 46;
+        t.style.fontSize = size + 'px';
+        while (ocupa() > box.clientHeight && size > 20) {
+          size -= 1;
+          t.style.fontSize = size + 'px';
+        }
+        t.dataset.cabe = ocupa() > box.clientHeight ? 'não' : 'sim';
+      });
     }
 
     function cardNotas(d) {
@@ -471,23 +505,26 @@
         list = `<div class="list one"><div class="col">${d.tracks.map((t, i) => trackRow(t, i, max)).join('')}</div></div>`;
       } else {
         const half = Math.ceil(n / 2);
-        const col = (arr, off) => `<div class="col">${arr.map((t, i) => trackRowTwo(t, i + off, max)).join('')}</div>`;
+        // a segunda coluna ganha linhas vazias para as faixas alinharem lado a lado
+        const vazias = (k) => '<div class="tr vazia"></div>'.repeat(k);
+        const col = (arr, off) => `<div class="col">${arr.map((t, i) => trackRow(t, i + off, max)).join('')}${vazias(half - arr.length)}</div>`;
         list = `<div class="list two">${col(d.tracks.slice(0, half), 0)}${col(d.tracks.slice(half), half)}</div>`;
       }
-      const meta = o.kind === 'média' ? `média de ${n} faixas` : `nota de impressão · média ${fmt(o.mean)}`;
+      const meta = `${esc(d.artist)} · <b>${o.kind === 'média' ? `média de ${n} faixas` : `nota de impressão · média ${fmt(o.mean)}`}</b>`;
       const cover = `<div class="cover-wrap"><div class="shadow"></div>${state.cover
         ? `<div class="cover" style="background-image:url('${state.cover}')"></div>`
         : `<div class="cover empty">capa</div>`}</div>`;
       return `<div class="card c-notas" style="${vars()}">
         ${chrome(d)}
         <div class="head">
-          ${big(fmt(o.value))}
-          <div class="album">
-            <div class="t">${esc(d.album)}</div>
-            <div class="a">${esc(d.artist)}</div>
-            <div class="m">${meta}</div>
-          </div>
           ${cover}
+          <div class="side">
+            ${big(fmt(o.value))}
+            <div class="album">
+              <div class="t">${esc(d.album)}</div>
+              <div class="m">${meta}</div>
+            </div>
+          </div>
         </div>
         ${vlabel('notas')}
         ${list}
@@ -522,6 +559,8 @@
       $('preview').innerHTML = cards.map((html, i) => `
         <div class="frame"><div class="cap"><span>${caps[i]}</span><span>1080 × 1350</span></div>
         <div class="scaler">${html}</div></div>`).join('');
+      ajustarTitulos($('preview'));
+      document.fonts.ready.then(() => ajustarTitulos($('preview')));
       $('accent').value = state.accent;
       $('accent-hex').textContent = state.accent.toUpperCase();
       $('bars-hex').textContent = barsFrom(state.accent, state.barsMode).toUpperCase();
@@ -591,6 +630,7 @@
       await document.fonts.ready;
       const stage = $('stage');
       stage.innerHTML = i === 0 ? cardNotas(d) : cardVeredito(d);
+      ajustarTitulos(stage);
       const canvas = await html2canvas(stage.firstElementChild, { scale: 1, backgroundColor: null, useCORS: true, logging: false });
       stage.innerHTML = '';
       const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
