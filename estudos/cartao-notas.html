@@ -94,12 +94,12 @@
        ============================================================ */
     .card {
       width: 1080px; height: 1350px; position: relative; overflow: hidden;
-      background: var(--ink); color: var(--off-white); font-family: 'DM Sans', sans-serif;
+      background: var(--bg); color: var(--fg); font-family: 'DM Sans', sans-serif;
     }
     .card .noise { position: absolute; inset: 0; background-image: var(--noise); opacity: .55; z-index: 1; pointer-events: none; }
     .card .half {
       position: absolute; inset: 0; pointer-events: none; z-index: 0;
-      background-image: radial-gradient(circle, rgba(244,241,234,.06) 1.5px, transparent 2px);
+      background-image: radial-gradient(circle, rgba(var(--fg-rgb),.06) 1.5px, transparent 2px);
       background-size: 9px 9px;
     }
     .card .top-row, .card .foot-row {
@@ -123,7 +123,7 @@
 
     /* número/palavra desregistrada: a cópia deslocada é um elemento duplicado */
     .card .big { position: relative; font-family: 'Anton', sans-serif; line-height: .74; letter-spacing: .01em; white-space: nowrap; }
-    .card .big .fg { position: relative; z-index: 2; color: var(--off-white); }
+    .card .big .fg { position: relative; z-index: 2; color: var(--fg); }
     .card .big .ghost { position: absolute; top: 14px; left: 14px; z-index: 1; color: var(--misreg1); }
 
     /* rótulo vertical: rotate (html2canvas não faz writing-mode) */
@@ -135,7 +135,7 @@
       font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 24px;
       letter-spacing: .34em; text-transform: uppercase;
     }
-    .card .vlabel .fg { position: relative; z-index: 2; color: var(--off-white); }
+    .card .vlabel .fg { position: relative; z-index: 2; color: var(--fg); }
     .card .vlabel .ghost { position: absolute; top: -6px; left: 6px; z-index: 1; color: var(--misreg2); }
 
     /* ---------------- cartão 1 · notas ---------------- */
@@ -155,13 +155,13 @@
     .topo .cover-wrap .shadow { position: absolute; top: 12px; left: 12px; width: 100%; height: 100%; background: var(--misreg1); }
     .topo .cover {
       position: relative; width: 100%; height: 100%;
-      background-size: cover; background-position: center; background-color: var(--ink);
+      background-size: cover; background-position: center; background-color: var(--bg);
     }
     .topo .cover.empty {
       display: flex; align-items: center; justify-content: center;
       font-family: 'JetBrains Mono', monospace; font-size: 14px; letter-spacing: .2em;
-      color: rgba(244,241,234,.4); text-transform: uppercase; border: 1px dashed rgba(244,241,234,.25);
-      background-image: linear-gradient(rgba(244,241,234,.06), rgba(244,241,234,.06));
+      color: rgba(var(--fg-rgb),.4); text-transform: uppercase; border: 1px dashed rgba(var(--fg-rgb),.25);
+      background-image: linear-gradient(rgba(var(--fg-rgb),.06), rgba(var(--fg-rgb),.06));
     }
     /* nota, título e linha do artista presos à margem direita */
     .topo .side {
@@ -180,17 +180,17 @@
     }
     .topo .album .m {
       font-family: 'JetBrains Mono', monospace; font-size: 14px; letter-spacing: .2em;
-      text-transform: uppercase; color: rgba(244,241,234,.72); white-space: nowrap;
+      text-transform: uppercase; color: rgba(var(--fg-rgb),.72); white-space: nowrap;
     }
     .topo .album .m b { font-weight: 400; color: var(--bars); }
 
     .topo .spine, .topo .vlabel { top: var(--list-top); }
-    .c-notas .list { position: absolute; left: 104px; right: 132px; top: var(--list-top); bottom: 150px; z-index: 6; display: flex; }
+    .c-notas .list { position: absolute; left: 104px; right: 60px; top: var(--list-top); bottom: 150px; z-index: 6; display: flex; }
     .c-notas .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     /* cada faixa ocupa a mesma altura; fio fino entre elas, sem barra de nota */
-    .c-notas .tr { flex: 1; display: grid; align-items: center; border-bottom: 1px solid rgba(244,241,234,.09); }
-    .c-notas .tr:last-child, .c-notas .tr.vazia { border-bottom: 0; }
-    .c-notas .n { font-family: 'JetBrains Mono', monospace; color: rgba(244,241,234,.45); }
+    .c-notas .tr { flex: 1; display: grid; align-items: center; border-bottom: 1px solid rgba(var(--fg-rgb),.12); }
+    .c-notas .tr:last-child, .c-notas .tr.vazia, .c-notas .tr:has(+ .tr.vazia) { border-bottom: 0; }
+    .c-notas .n { font-family: 'JetBrains Mono', monospace; color: rgba(var(--fg-rgb),.5); }
     .c-notas .nm { font-family: 'Source Serif 4', Georgia, serif; }
     .c-notas .sc { font-family: 'JetBrains Mono', monospace; font-weight: 700; text-align: right; }
 
@@ -209,9 +209,9 @@
 
     /* nota máxima: o número ganha a cor dominante */
     .c-notas .tr.max .sc { color: var(--accent-text); }
+    .pb .c-notas .tr.max .sc span, .c-notas.pb .tr.max .sc span { background: var(--fg); color: var(--bg); padding: 0 8px; }
 
     /* ---------------- cartão 2 · veredito ---------------- */
-    .c-ver { background: var(--ink2); }
     .c-ver .body {
       position: absolute; left: 104px; right: 132px; top: var(--list-top); bottom: 150px; z-index: 6;
       display: flex; flex-direction: column; justify-content: space-between;
@@ -251,6 +251,15 @@
         <label for="cover">Capa</label>
         <input id="cover" type="file" accept="image/*">
         <div class="swatches" id="swatches"></div>
+      </div>
+
+      <div class="group">
+        <span class="lbl">Modo</span>
+        <div class="row">
+          <button type="button" data-modo="cor" class="on">cor</button>
+          <button type="button" data-modo="contraste">p&amp;b claro/escuro</button>
+          <button type="button" data-modo="cinza">p&amp;b cinzas</button>
+        </div>
       </div>
 
       <div class="group">
@@ -348,7 +357,7 @@
       },
     };
 
-    const state = { accent: '#d2582c', barsMode: 'complementar', cover: null, palette: [], data: null };
+    const state = { accent: '#d2582c', modo: 'cor', barsMode: 'complementar', cover: null, palette: [], data: null };
     const $ = (id) => document.getElementById(id);
 
     /* =========================================================
@@ -422,6 +431,18 @@
         return rgbToHex(r, g, b);
       });
     }
+    function fracaoColorida(img) {
+      const c = document.createElement('canvas'); const size = 120;
+      c.width = c.height = size;
+      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, size, size);
+      const data = ctx.getImageData(0, 0, size, size).data;
+      let viva = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        if (Math.max(r, g, b) - Math.min(r, g, b) >= 35) viva++;
+      }
+      return viva / (data.length / 4);
+    }
     function noisePng(size = 240, alphaMax = 0.13) {
       const c = document.createElement('canvas'); c.width = c.height = size;
       const g = c.getContext('2d'); const img = g.createImageData(size, size);
@@ -458,11 +479,30 @@
        ========================================================= */
     const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-    function vars() {
+    // paleta de cada cartão (0 = notas, 1 = veredito)
+    //  cor:       fundo tingido pela cor dominante; detalhes na complementar
+    //  contraste: capa p&b; cartão 1 em papel claro, cartão 2 em preto
+    //  cinza:     capa p&b; os dois cartões escuros, em cinzas neutros
+    const PAPEL = '#F4F1EA', PRETO = '#0A0A0A';
+    const rgb = (hex) => { const { r, g, b } = hexToRgb(hex); return `${r},${g},${b}`; };
+    function paleta(i) {
       const a = state.accent;
-      return `--accent:${a};--misreg1:${a};--misreg2:${misreg2From(a)};--bars:${barsFrom(a, state.barsMode)};` +
-        `--accent-text:${accentTextFrom(a)};--ink:${inkFrom(a)};--ink2:${inkLightFrom(a)};--noise:${NOISE};`;
+      if (state.modo === 'contraste') {
+        return i === 0
+          ? { bg: PAPEL, fg: PRETO, accent: PRETO, m1: '#a8a39a', m2: '#a8a39a', bars: PRETO, at: PRETO }
+          : { bg: PRETO, fg: PAPEL, accent: PAPEL, m1: '#5c5a56', m2: '#5c5a56', bars: PAPEL, at: PAPEL };
+      }
+      if (state.modo === 'cinza') {
+        return { bg: i === 0 ? '#161616' : '#262626', fg: PAPEL, accent: '#bdbab3', m1: '#6b6964', m2: '#8a8782', bars: '#bdbab3', at: '#ffffff' };
+      }
+      return { bg: i === 0 ? inkFrom(a) : inkLightFrom(a), fg: PAPEL, accent: a, m1: a, m2: misreg2From(a), bars: barsFrom(a, state.barsMode), at: accentTextFrom(a) };
     }
+    function vars(i) {
+      const p = paleta(i);
+      return `--bg:${p.bg};--fg:${p.fg};--fg-rgb:${rgb(p.fg)};--accent:${p.accent};--misreg1:${p.m1};--misreg2:${p.m2};` +
+        `--bars:${p.bars};--accent-text:${p.at};--noise:${NOISE};`;
+    }
+    const pb = () => (state.modo === 'cor' ? '' : ' pb');
     // rodapé: artista / álbum; se não couber ao lado da assinatura, artista / ano
     function rodape(d) {
       const longo = `${d.artist} / ${d.album}`;
@@ -481,7 +521,7 @@
       return `<div class="tr${t.score === max ? ' max' : ''}">
         <span class="n">${String(i + 1).padStart(2, '0')}</span>
         <span class="nm">${esc(t.title)}</span>
-        <span class="sc">${fmt(t.score)}</span>
+        <span class="sc"><span>${fmt(t.score)}</span></span>
       </div>`;
     }
 
@@ -553,10 +593,9 @@
         const col = (arr, off) => `<div class="col">${arr.map((t, i) => trackRow(t, i + off, max)).join('')}${vazias(half - arr.length)}</div>`;
         list = `<div class="list two">${col(d.tracks.slice(0, half), 0)}${col(d.tracks.slice(half), half)}</div>`;
       }
-      return `<div class="card c-notas topo" style="${vars()}">
+      return `<div class="card c-notas topo${pb()}" style="${vars(0)}">
         ${chrome(d)}
         ${topo(d)}
-        ${vlabel('notas')}
         ${list}
       </div>`;
     }
@@ -566,7 +605,7 @@
       const best = pick(d, 'best', (a, b) => a > b);
       const worst = pick(d, 'worst', (a, b) => a < b);
       const sc = (t) => (t.score == null ? '' : `<div class="sc">${fmt(t.score)}</div>`);
-      return `<div class="card c-ver topo" style="${vars()}">
+      return `<div class="card c-ver topo${pb()}" style="${vars(1)}">
         ${chrome(d)}
         ${topo(d)}
         ${vlabel('veredito')}
@@ -639,8 +678,15 @@
         img.onload = () => {
           state.cover = r.result;
           state.palette = extractPalette(img, 4);
-          if (state.palette.length) state.accent = state.palette[0];
-          else $('msg').textContent = 'não achei cor viva na capa: escolha à mão';
+          const colorida = fracaoColorida(img);
+          if (colorida < 0.06 || !state.palette.length) {
+            definirModo('contraste');
+            $('msg').textContent = `capa sem cor (${Math.round(colorida * 100)}% de pixels coloridos): layout p&b`;
+          } else {
+            state.accent = state.palette[0];
+            definirModo('cor');
+            $('msg').textContent = '';
+          }
           $('swatches').innerHTML = state.palette.map((c) => `<button type="button" title="${c}" data-c="${c}" style="background:${c}"></button>`).join('');
           render();
         };
@@ -648,6 +694,11 @@
       };
       r.readAsDataURL(f);
     });
+    function definirModo(m) {
+      state.modo = m;
+      document.querySelectorAll('[data-modo]').forEach((x) => x.classList.toggle('on', x.dataset.modo === m));
+    }
+    document.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => { definirModo(b.dataset.modo); render(); }));
     $('swatches').addEventListener('click', (e) => {
       const b = e.target.closest('[data-c]'); if (!b) return;
       state.accent = b.dataset.c; render();
