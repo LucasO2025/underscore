@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>underscore // estudo · cartão de notas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=DM+Sans:opsz,wght@9..40,300..700&family=JetBrains+Mono:wght@400;500;700&family=Anton&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,700;1,8..60,400;1,8..60,500;1,8..60,700&display=swap"
+    rel="stylesheet">
+
+  <!--
+    ESTUDO, não produção. Cartão de notas do álbum (ideia 6) em dois cartões:
+      1. notas: nota geral gigante + nota por faixa (1 coluna até 12 faixas, 2 acima)
+      2. veredito: o que funciona, onde tropeça, melhor/pior faixa e fecho
+    Herda a gramática da linha principal do gerador (index.html):
+      - fundo: quase-preto tingido com o matiz da cor dominante da capa
+      - número desregistrado: cópia deslocada na cor dominante
+      - barras, espinha e detalhes: a cor complementar (+180°) ou análoga (+34°)
+    Tudo pensado pro html2canvas 1.4.1: sem writing-mode, sem filter, sem
+    object-fit, sem oklch(). Imagem via background-image.
+  -->
+
+  <style>
+    :root {
+      --off-white: #F4F1EA;
+      --ui-bg: #0b0b0b;
+      --ui-surface: #141414;
+      --ui-border: #262626;
+      --ui-muted: #7a7a7a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--ui-bg); color: #ddd;
+      font-family: 'DM Sans', sans-serif; font-size: 14px;
+    }
+
+    /* ---------------- painel de controle ---------------- */
+    .app { display: grid; grid-template-columns: 340px 1fr; min-height: 100vh; }
+    .panel {
+      border-right: 1px solid var(--ui-border); padding: 20px; display: flex;
+      flex-direction: column; gap: 18px; background: var(--ui-surface);
+      position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .panel h1 {
+      font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 500;
+      letter-spacing: .2em; text-transform: uppercase; margin: 0; color: #fff;
+    }
+    .panel h1 span { color: var(--ui-muted); }
+    .group { display: flex; flex-direction: column; gap: 8px; }
+    .group > label, .group > .lbl {
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .16em;
+      text-transform: uppercase; color: var(--ui-muted);
+    }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    button, select, input[type=file]::file-selector-button {
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; background: #1d1d1d;
+      color: #eee; border: 1px solid #333; padding: 8px 10px; cursor: pointer;
+    }
+    button:hover, select:hover { border-color: #555; }
+    button.on { border-color: #eee; }
+    input[type=file] { font-size: 12px; color: var(--ui-muted); max-width: 100%; }
+    input[type=color] { width: 40px; height: 32px; border: 1px solid #333; background: none; padding: 0; }
+    textarea {
+      width: 100%; min-height: 300px; resize: vertical; background: #0f0f0f; color: #ddd;
+      border: 1px solid #2b2b2b; font-family: 'JetBrains Mono', monospace; font-size: 11.5px;
+      line-height: 1.5; padding: 10px;
+    }
+    .swatches { display: flex; gap: 6px; }
+    .swatches button { width: 32px; height: 32px; padding: 0; }
+    .hex { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #bbb; }
+    .msg { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #e0a060; min-height: 14px; }
+    .note { font-size: 12px; color: var(--ui-muted); line-height: 1.5; margin: 0; }
+
+    /* ---------------- prévia ---------------- */
+    .preview { padding: 28px; display: flex; gap: 28px; flex-wrap: wrap; align-content: flex-start; }
+    .frame { display: flex; flex-direction: column; gap: 10px; }
+    .frame .cap {
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .16em;
+      text-transform: uppercase; color: var(--ui-muted); display: flex; justify-content: space-between;
+    }
+    .scaler { width: calc(1080px * var(--s)); height: calc(1350px * var(--s)); overflow: hidden; }
+    .scaler > .card { transform: scale(var(--s)); transform-origin: top left; }
+    .preview { --s: .46; }
+
+    /* palco fora da tela: o export captura o cartão em escala real */
+    .stage { position: fixed; top: 0; left: -99999px; pointer-events: none; }
+
+    /* ============================================================
+       CARTÃO (1080 × 1350)
+       ============================================================ */
+    .card {
+      width: 1080px; height: 1350px; position: relative; overflow: hidden;
+      background: var(--ink); color: var(--off-white); font-family: 'DM Sans', sans-serif;
+    }
+    .card .noise { position: absolute; inset: 0; background-image: var(--noise); opacity: .55; z-index: 1; pointer-events: none; }
+    .card .half {
+      position: absolute; inset: 0; pointer-events: none; z-index: 0;
+      background-image: radial-gradient(circle, rgba(244,241,234,.06) 1.5px, transparent 2px);
+      background-size: 9px 9px;
+    }
+    .card .top-row, .card .foot-row {
+      position: absolute; left: 60px; right: 60px; display: flex; justify-content: space-between;
+      align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 15px;
+      letter-spacing: .28em; text-transform: uppercase; z-index: 7;
+    }
+    .card .top-row { top: 54px; }
+    .card .foot-row { bottom: 54px; }
+    .card .dot { width: 8px; height: 8px; background: var(--accent); display: inline-block; margin-right: 10px; vertical-align: middle; }
+    .card .sig {
+      font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 22px;
+      letter-spacing: -.02em; text-transform: lowercase;
+    }
+    .card .sig::before { content: "_"; color: var(--accent); }
+
+    /* barra pesada que cruza o número (mobília F1 do gerador) */
+    .card .bar { position: absolute; top: 150px; left: 0; right: 0; height: 22px; background: var(--bars); z-index: 2; }
+    /* espinha lateral do corpo */
+    .card .spine { position: absolute; left: 60px; top: 470px; bottom: 150px; width: 12px; background: var(--bars); z-index: 6; }
+
+    /* número/palavra desregistrada: a cópia deslocada é um elemento duplicado */
+    .card .big { position: relative; font-family: 'Anton', sans-serif; line-height: .74; letter-spacing: .01em; white-space: nowrap; }
+    .card .big .fg { position: relative; z-index: 2; color: var(--off-white); }
+    .card .big .ghost { position: absolute; top: 14px; left: 14px; z-index: 1; color: var(--misreg1); }
+
+    /* rótulo vertical: rotate (html2canvas não faz writing-mode) */
+    .card .vlabel {
+      position: absolute; top: 470px; left: 1014px; z-index: 6;
+      transform-origin: top left; transform: rotate(90deg); white-space: nowrap;
+    }
+    .card .vlabel div {
+      font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 24px;
+      letter-spacing: .34em; text-transform: uppercase;
+    }
+    .card .vlabel .fg { position: relative; z-index: 2; color: var(--off-white); }
+    .card .vlabel .ghost { position: absolute; top: -6px; left: 6px; z-index: 1; color: var(--misreg2); }
+
+    /* ---------------- cartão 1 · notas ---------------- */
+    .c-notas .head {
+      position: absolute; top: 112px; left: 52px; right: 60px; z-index: 5;
+      display: flex; align-items: flex-start; gap: 36px;
+    }
+    .c-notas .big { font-size: 320px; }
+    .c-notas .album {
+      flex: 1; min-width: 0; padding-top: 104px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .c-notas .album .t {
+      font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 46px;
+      line-height: 1.02; letter-spacing: -.035em;
+    }
+    .c-notas .album .a {
+      font-family: 'JetBrains Mono', monospace; font-size: 15px; letter-spacing: .22em;
+      text-transform: uppercase; color: rgba(244,241,234,.72);
+    }
+    .c-notas .album .m {
+      font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: .16em;
+      text-transform: uppercase; color: var(--bars);
+    }
+    /* sombra chapada na cor dominante como elemento próprio: o html2canvas
+       pinta box-shadow por cima da imagem de fundo */
+    .c-notas .cover-wrap { flex: none; position: relative; width: 200px; height: 200px; margin-top: 104px; }
+    .c-notas .cover-wrap .shadow { position: absolute; top: 10px; left: 10px; width: 200px; height: 200px; background: var(--misreg1); }
+    .c-notas .cover {
+      position: relative; width: 200px; height: 200px;
+      background-size: cover; background-position: center; background-color: var(--ink);
+    }
+    .c-notas .cover.empty {
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .2em;
+      color: rgba(244,241,234,.4); text-transform: uppercase; border: 1px dashed rgba(244,241,234,.25);
+      background-image: linear-gradient(rgba(244,241,234,.06), rgba(244,241,234,.06));
+    }
+
+    .c-notas .list { position: absolute; left: 104px; right: 132px; top: 470px; bottom: 150px; z-index: 6; display: flex; }
+    .c-notas .col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+
+    /* uma coluna (até 12 faixas) */
+    .c-notas .list.one .tr {
+      display: grid; grid-template-columns: 52px 1fr 230px 78px; align-items: center; column-gap: 18px;
+    }
+    .c-notas .list.one .n { font-family: 'JetBrains Mono', monospace; font-size: 16px; letter-spacing: .1em; color: rgba(244,241,234,.45); }
+    .c-notas .list.one .nm { font-family: 'Source Serif 4', Georgia, serif; font-size: 31px; line-height: 1.15; }
+    .c-notas .list.one .track { height: 12px; background: rgba(244,241,234,.09); position: relative; }
+    .c-notas .list.one .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--bars); }
+    .c-notas .list.one .sc { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 28px; text-align: right; }
+
+    /* duas colunas (acima de 12 faixas) */
+    .c-notas .list.two { gap: 44px; }
+    .c-notas .list.two .tr { display: grid; grid-template-columns: 34px 1fr 54px; column-gap: 10px; row-gap: 7px; align-items: end; }
+    .c-notas .list.two .n { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: rgba(244,241,234,.45); padding-bottom: 3px; }
+    .c-notas .list.two .nm { font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; line-height: 1.12; }
+    .c-notas .list.two .sc { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 20px; text-align: right; padding-bottom: 2px; }
+    .c-notas .list.two .track { grid-column: 2 / 4; height: 6px; background: rgba(244,241,234,.09); position: relative; }
+    .c-notas .list.two .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--bars); }
+
+    /* nota máxima: o número ganha a cor dominante */
+    .c-notas .tr.max .sc { color: var(--accent-text); }
+
+    /* ---------------- cartão 2 · veredito ---------------- */
+    .c-ver { background: var(--ink2); }
+    .c-ver .head { position: absolute; top: 112px; left: 52px; z-index: 5; }
+    .c-ver .big { font-size: 236px; }
+    .c-ver .body {
+      position: absolute; left: 104px; right: 132px; top: 470px; bottom: 150px; z-index: 6;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .c-ver .k {
+      font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 15px; letter-spacing: .26em;
+      text-transform: uppercase; color: var(--bars); margin-bottom: 10px;
+    }
+    .c-ver .p { font-family: 'Source Serif 4', Georgia, serif; font-size: 29px; line-height: 1.42; }
+    .c-ver .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+    .c-ver .duo .nm {
+      font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 40px;
+      line-height: 1.05; letter-spacing: -.03em;
+    }
+    .c-ver .duo .sc { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 22px; margin-top: 8px; color: var(--accent-text); }
+    .c-ver .close .line { width: 96px; height: 5px; background: var(--accent); margin-bottom: 22px; }
+    .c-ver .close .q { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-size: 40px; line-height: 1.25; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="panel">
+      <h1>underscore <span>// estudo · cartão de notas</span></h1>
+      <p class="note">Estudo, não produção. Textos e notas são de teste. A cor dominante sai da capa; os detalhes usam a complementar.</p>
+
+      <div class="group">
+        <span class="lbl">Exemplo</span>
+        <div class="row">
+          <button type="button" data-preset="rainbows" class="on">10 faixas</button>
+          <button type="button" data-preset="pablo">20 faixas</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <label for="cover">Capa</label>
+        <input id="cover" type="file" accept="image/*">
+        <div class="swatches" id="swatches"></div>
+      </div>
+
+      <div class="group">
+        <span class="lbl">Cor dominante</span>
+        <div class="row">
+          <input type="color" id="accent">
+          <span class="hex" id="accent-hex"></span>
+        </div>
+      </div>
+
+      <div class="group">
+        <span class="lbl">Detalhes</span>
+        <div class="row">
+          <button type="button" data-mode="complementar" class="on">complementar</button>
+          <button type="button" data-mode="analoga">análoga</button>
+          <span class="hex" id="bars-hex"></span>
+        </div>
+      </div>
+
+      <div class="group">
+        <label for="json">Dados (JSON)</label>
+        <textarea id="json" spellcheck="false"></textarea>
+        <div class="msg" id="msg"></div>
+      </div>
+
+      <div class="group">
+        <span class="lbl">Exportar (1080 × 1350)</span>
+        <div class="row">
+          <button type="button" data-export="0">cartão 1</button>
+          <button type="button" data-export="1">cartão 2</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="preview" id="preview"></main>
+  </div>
+
+  <div class="stage" id="stage"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script>
+    /* =========================================================
+       DADOS DE EXEMPLO (só para testar o layout)
+       ========================================================= */
+    const PLACEHOLDER = {
+      funciona: 'Espaço para o que funciona no disco, com as suas palavras. Este parágrafo tem o tamanho de duas ou três frases, para ver como o bloco respira no cartão.',
+      tropeca: 'Espaço para onde o disco tropeça. Mesmo tamanho do bloco de cima, para medir se os dois cabem sem apertar o resto.',
+      fecho: 'Uma frase de fechamento, curta, que fique na cabeça.',
+    };
+    const PRESETS = {
+      rainbows: {
+        accent: '#d2582c',
+        data: {
+          artist: 'Radiohead', album: 'In Rainbows', year: 2007,
+          tracks: [
+            ['15 Step', 9], ['Bodysnatchers', 8.5], ['Nude', 10], ['Weird Fishes/Arpeggi', 9.5],
+            ['All I Need', 9], ['Faust Arp', 7.5], ['Reckoner', 10], ['House of Cards', 8],
+            ['Jigsaw Falling Into Place', 9], ['Videotape', 9.5],
+          ].map(([title, score]) => ({ title, score })),
+          verdict: { funciona: PLACEHOLDER.funciona, tropeca: PLACEHOLDER.tropeca, best: 'Reckoner', fecho: PLACEHOLDER.fecho },
+        },
+      },
+      pablo: {
+        accent: '#e8812f',
+        data: {
+          artist: 'Kanye West', album: 'The Life of Pablo', year: 2016,
+          // notas de teste de layout, não opinião
+          tracks: [
+            ['Ultralight Beam', 10], ['Father Stretch My Hands Pt. 1', 9.5], ['Pt. 2', 7], ['Famous', 8.5],
+            ['Feedback', 7.5], ['Low Lights', 6], ['Highlights', 8], ['Freestyle 4', 6.5],
+            ['I Love Kanye', 6], ['Waves', 9], ['FML', 8.5], ['Real Friends', 9.5],
+            ['Wolves', 8], ["Frank's Track", 6.5], ['Siiiiiiiiilver Surffffeeeeer Intermission', 5],
+            ['30 Hours', 8.5], ['No More Parties in LA', 9.5], ['Facts (Charlie Heat Version)', 6],
+            ['Fade', 8], ['Saint Pablo', 9],
+          ].map(([title, score]) => ({ title, score })),
+          verdict: { funciona: PLACEHOLDER.funciona, tropeca: PLACEHOLDER.tropeca, fecho: PLACEHOLDER.fecho },
+        },
+      },
+    };
+
+    const state = { accent: '#d2582c', barsMode: 'complementar', cover: null, palette: [], data: null };
+    const $ = (id) => document.getElementById(id);
+
+    /* =========================================================
+       COR (mesma conta do gerador)
+       ========================================================= */
+    function hexToRgb(hex) {
+      const h = hex.replace('#', '');
+      return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
+    }
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+    }
+    function hexToHsl(hex) {
+      let { r, g, b } = hexToRgb(hex); r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0; const l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+        else if (max === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h *= 60;
+      }
+      return { h, s: s * 100, l: l * 100 };
+    }
+    function hslToHex(h, s, l) {
+      s /= 100; l /= 100;
+      const k = (n) => (n + h / 30) % 12;
+      const a = s * Math.min(l, 1 - l);
+      const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+      return rgbToHex(f(0) * 255, f(8) * 255, f(4) * 255);
+    }
+    // fundo: quase-preto com o matiz da capa (cartão 1) e um degrau mais claro (cartão 2)
+    const inkFrom = (hex) => hslToHex(hexToHsl(hex).h, 32, 6);
+    const inkLightFrom = (hex) => hslToHex(hexToHsl(hex).h, 30, 13);
+    // a cor dominante clareada para texto pequeno sobre o fundo escuro
+    function accentTextFrom(hex) {
+      const { h, s } = hexToHsl(hex);
+      return hslToHex(h, Math.max(50, s), 64);
+    }
+    // segunda chapa da desregistragem: matiz deslocado
+    function misreg2From(hex) {
+      const { h, s, l } = hexToHsl(hex);
+      return hslToHex((h + 32) % 360, Math.max(38, s), Math.min(64, Math.max(46, l)));
+    }
+    // detalhes: complementar (+180°) ou análoga (+34°)
+    function barsFrom(hex, mode) {
+      const { h } = hexToHsl(hex);
+      return hslToHex((h + (mode === 'analoga' ? 34 : 180)) % 360, 58, 55);
+    }
+    function extractPalette(img, n = 4) {
+      const c = document.createElement('canvas'); const size = 120;
+      c.width = c.height = size;
+      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, size, size);
+      const data = ctx.getImageData(0, 0, size, size).data;
+      const buckets = {}; let kept = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (lum < 35 || lum > 225) continue;
+        if (Math.max(r, g, b) - Math.min(r, g, b) < 35) continue;
+        const key = [r, g, b].map((v) => Math.round(v / 32) * 32).join(',');
+        buckets[key] = (buckets[key] || 0) + 1; kept++;
+      }
+      if (!kept) return [];
+      return Object.entries(buckets).sort((a, b) => b[1] - a[1]).slice(0, n).map(([key]) => {
+        let [r, g, b] = key.split(',').map(Number);
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (lum < 80) { const f = 80 / Math.max(lum, 1); r *= f; g *= f; b *= f; }
+        return rgbToHex(r, g, b);
+      });
+    }
+    function noisePng(size = 240, alphaMax = 0.13) {
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      const g = c.getContext('2d'); const img = g.createImageData(size, size);
+      for (let i = 0; i < img.data.length; i += 4) img.data[i + 3] = Math.round(((Math.random() + Math.random()) / 2) * alphaMax * 255);
+      g.putImageData(img, 0, 0);
+      return c.toDataURL('image/png');
+    }
+    const NOISE = `url(${noisePng()})`;
+
+    /* =========================================================
+       NOTAS
+       ========================================================= */
+    const fmt = (n) => (n >= 10 ? '10' : n.toFixed(1).replace('.', ','));
+    function overall(d) {
+      const mean = d.tracks.reduce((s, t) => s + t.score, 0) / d.tracks.length;
+      const rounded = Math.round(mean * 10) / 10;
+      if (typeof d.overall === 'number') {
+        return { value: d.overall, kind: d.overall === rounded ? 'média' : 'impressão', mean: rounded };
+      }
+      return { value: rounded, kind: 'média', mean: rounded };
+    }
+    // melhor/pior: o que vier no JSON, senão a maior/menor nota (a primeira, no empate)
+    function pick(d, key, cmp) {
+      const named = d.verdict && d.verdict[key];
+      if (named) {
+        const t = d.tracks.find((x) => x.title.toLowerCase() === String(named).toLowerCase());
+        return t || { title: named, score: null };
+      }
+      return d.tracks.reduce((a, b) => (cmp(b.score, a.score) ? b : a));
+    }
+
+    /* =========================================================
+       MONTAGEM
+       ========================================================= */
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    function vars() {
+      const a = state.accent;
+      return `--accent:${a};--misreg1:${a};--misreg2:${misreg2From(a)};--bars:${barsFrom(a, state.barsMode)};` +
+        `--accent-text:${accentTextFrom(a)};--ink:${inkFrom(a)};--ink2:${inkLightFrom(a)};--noise:${NOISE};`;
+    }
+    function chrome(d) {
+      return `
+        <div class="half"></div><div class="noise"></div><div class="bar"></div><div class="spine"></div>
+        <div class="top-row"><span><span class="dot"></span>underscore</span><span>${esc(d.year)}</span></div>
+        <div class="foot-row"><span>${esc(d.artist.toUpperCase())} / ${esc(d.album.toUpperCase())}</span><span class="sig">underscore</span></div>`;
+    }
+    const big = (txt) => `<div class="big"><div class="ghost">${esc(txt)}</div><div class="fg">${esc(txt)}</div></div>`;
+    const vlabel = (txt) => `<div class="vlabel"><div class="ghost">${esc(txt)}</div><div class="fg">${esc(txt)}</div></div>`;
+
+    function trackRow(t, i, max) {
+      const pct = Math.max(0, Math.min(100, t.score * 10));
+      return `<div class="tr${t.score === max ? ' max' : ''}">
+        <span class="n">${String(i + 1).padStart(2, '0')}</span>
+        <span class="nm">${esc(t.title)}</span>
+        <span class="track"><span class="fill" style="width:${pct}%"></span></span>
+        <span class="sc">${fmt(t.score)}</span>
+      </div>`;
+    }
+    // no layout de duas colunas a barra fica embaixo do nome: muda a ordem
+    function trackRowTwo(t, i, max) {
+      const pct = Math.max(0, Math.min(100, t.score * 10));
+      return `<div class="tr${t.score === max ? ' max' : ''}">
+        <span class="n">${String(i + 1).padStart(2, '0')}</span>
+        <span class="nm">${esc(t.title)}</span>
+        <span class="sc">${fmt(t.score)}</span>
+        <span class="track"><span class="fill" style="width:${pct}%"></span></span>
+      </div>`;
+    }
+
+    function cardNotas(d) {
+      const o = overall(d);
+      const max = Math.max(...d.tracks.map((t) => t.score));
+      const n = d.tracks.length;
+      let list;
+      if (n <= 12) {
+        list = `<div class="list one"><div class="col">${d.tracks.map((t, i) => trackRow(t, i, max)).join('')}</div></div>`;
+      } else {
+        const half = Math.ceil(n / 2);
+        const col = (arr, off) => `<div class="col">${arr.map((t, i) => trackRowTwo(t, i + off, max)).join('')}</div>`;
+        list = `<div class="list two">${col(d.tracks.slice(0, half), 0)}${col(d.tracks.slice(half), half)}</div>`;
+      }
+      const meta = o.kind === 'média' ? `média de ${n} faixas` : `nota de impressão · média ${fmt(o.mean)}`;
+      const cover = `<div class="cover-wrap"><div class="shadow"></div>${state.cover
+        ? `<div class="cover" style="background-image:url('${state.cover}')"></div>`
+        : `<div class="cover empty">capa</div>`}</div>`;
+      return `<div class="card c-notas" style="${vars()}">
+        ${chrome(d)}
+        <div class="head">
+          ${big(fmt(o.value))}
+          <div class="album">
+            <div class="t">${esc(d.album)}</div>
+            <div class="a">${esc(d.artist)}</div>
+            <div class="m">${meta}</div>
+          </div>
+          ${cover}
+        </div>
+        ${vlabel('notas')}
+        ${list}
+      </div>`;
+    }
+
+    function cardVeredito(d) {
+      const v = d.verdict || {};
+      const best = pick(d, 'best', (a, b) => a > b);
+      const worst = pick(d, 'worst', (a, b) => a < b);
+      const sc = (t) => (t.score == null ? '' : `<div class="sc">${fmt(t.score)}</div>`);
+      return `<div class="card c-ver" style="${vars()}">
+        ${chrome(d)}
+        <div class="head">${big('veredito'.toUpperCase())}</div>
+        ${vlabel(d.album)}
+        <div class="body">
+          <div><div class="k">o que funciona</div><div class="p">${esc(v.funciona || '')}</div></div>
+          <div><div class="k">onde tropeça</div><div class="p">${esc(v.tropeca || '')}</div></div>
+          <div class="duo">
+            <div><div class="k">melhor faixa</div><div class="nm">${esc(best.title)}</div>${sc(best)}</div>
+            <div><div class="k">pior faixa</div><div class="nm">${esc(worst.title)}</div>${sc(worst)}</div>
+          </div>
+          <div class="close"><div class="line"></div><div class="q">${esc(v.fecho || '')}</div></div>
+        </div>
+      </div>`;
+    }
+
+    function render() {
+      const d = state.data; if (!d) return;
+      const cards = [cardNotas(d), cardVeredito(d)];
+      const caps = [`cartão 1 · notas`, `cartão 2 · veredito`];
+      $('preview').innerHTML = cards.map((html, i) => `
+        <div class="frame"><div class="cap"><span>${caps[i]}</span><span>1080 × 1350</span></div>
+        <div class="scaler">${html}</div></div>`).join('');
+      $('accent').value = state.accent;
+      $('accent-hex').textContent = state.accent.toUpperCase();
+      $('bars-hex').textContent = barsFrom(state.accent, state.barsMode).toUpperCase();
+    }
+
+    /* =========================================================
+       ENTRADA
+       ========================================================= */
+    function loadPreset(key) {
+      const p = PRESETS[key];
+      state.data = JSON.parse(JSON.stringify(p.data));
+      if (!state.cover) state.accent = p.accent;
+      $('json').value = JSON.stringify(state.data, null, 2);
+      document.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('on', b.dataset.preset === key));
+      render();
+    }
+    function validate(d) {
+      if (!d || !Array.isArray(d.tracks) || !d.tracks.length) return 'falta "tracks"';
+      if (!d.artist || !d.album) return 'falta "artist" ou "album"';
+      const bad = d.tracks.find((t) => typeof t.score !== 'number' || t.score < 0 || t.score > 10);
+      if (bad) return `nota inválida em "${bad.title}" (0 a 10, número)`;
+      return '';
+    }
+    $('json').addEventListener('input', () => {
+      try {
+        const d = JSON.parse($('json').value);
+        const err = validate(d);
+        $('msg').textContent = err;
+        if (!err) { state.data = d; render(); }
+      } catch (e) { $('msg').textContent = 'JSON inválido'; }
+    });
+    document.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => loadPreset(b.dataset.preset)));
+    document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+      state.barsMode = b.dataset.mode;
+      document.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('on', x === b));
+      render();
+    }));
+    $('accent').addEventListener('input', (e) => { state.accent = e.target.value; render(); });
+
+    $('cover').addEventListener('change', (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          state.cover = r.result;
+          state.palette = extractPalette(img, 4);
+          if (state.palette.length) state.accent = state.palette[0];
+          else $('msg').textContent = 'não achei cor viva na capa: escolha à mão';
+          $('swatches').innerHTML = state.palette.map((c) => `<button type="button" title="${c}" data-c="${c}" style="background:${c}"></button>`).join('');
+          render();
+        };
+        img.src = r.result;
+      };
+      r.readAsDataURL(f);
+    });
+    $('swatches').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-c]'); if (!b) return;
+      state.accent = b.dataset.c; render();
+    });
+
+    /* =========================================================
+       EXPORT: captura o cartão em escala real, fora da tela
+       ========================================================= */
+    async function exportCard(i) {
+      const d = state.data; if (!d) return;
+      await document.fonts.ready;
+      const stage = $('stage');
+      stage.innerHTML = i === 0 ? cardNotas(d) : cardVeredito(d);
+      const canvas = await html2canvas(stage.firstElementChild, { scale: 1, backgroundColor: null, useCORS: true, logging: false });
+      stage.innerHTML = '';
+      const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const a = document.createElement('a');
+      a.download = `underscore-${slug(d.artist)}-${slug(d.album)}-${i === 0 ? '1-notas' : '2-veredito'}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    }
+    document.querySelectorAll('[data-export]').forEach((b) => b.addEventListener('click', () => exportCard(Number(b.dataset.export))));
+
+    loadPreset('rainbows');
+  </script>
+</body>
+</html>
