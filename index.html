@@ -1761,6 +1761,139 @@
       .controls, .wave-controls { padding: 14px; }
       textarea { min-height: 180px; }
     }
+
+    /* ---------- ABAS: música (post) x álbum (cartão de notas) ---------- */
+    .abas { display: flex; gap: 0; margin: -8px 0 24px; border-bottom: 1px solid var(--ui-border); }
+    .aba {
+      background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+      color: var(--ui-muted); font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;
+      letter-spacing: 0.2em; text-transform: uppercase; padding: 12px 20px; cursor: pointer;
+    }
+    .aba:hover { color: var(--off-white); }
+    .aba.on { color: var(--off-white); border-bottom-color: var(--accent); }
+    /* cada aba mostra só os controles dela */
+    body[data-aba="album"] [data-so="musica"] { display: none !important; }
+    body[data-aba="musica"] [data-so="album"] { display: none !important; }
+
+    /* =================================================================
+       LINHA "NOTAS" — cartão de notas do álbum (2 cartões, 1080x1350)
+       Estudo aprovado em estudos/cartao-notas.html. Classes com prefixo
+       nt- pra não esbarrar nas dos slides. Cores via --nt-* (ver ntPaleta):
+       capa colorida = fundo tingido pela cor dominante + detalhes na
+       complementar; capa p&b = cartão 1 em papel, cartão 2 em preto.
+       A capa entra sempre original (sem duotone).
+       ================================================================= */
+    .nt-card {
+      width: 1080px; height: 1350px; position: relative; overflow: hidden;
+      background: var(--nt-bg); color: var(--nt-fg); font-family: 'DM Sans', sans-serif;
+    }
+    .nt-noise { position: absolute; inset: 0; background-image: var(--noise-slide, none); opacity: .55; z-index: 1; pointer-events: none; }
+    .nt-half {
+      position: absolute; inset: 0; pointer-events: none; z-index: 0;
+      background-image: radial-gradient(circle, rgba(var(--nt-fg-rgb),.06) 1.5px, transparent 2px);
+      background-size: 9px 9px;
+    }
+    .nt-top, .nt-foot {
+      position: absolute; left: 60px; right: 60px; display: flex; justify-content: space-between;
+      align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 15px;
+      letter-spacing: .28em; text-transform: uppercase; z-index: 7;
+    }
+    .nt-top { top: 54px; }
+    .nt-foot { bottom: 54px; }
+    .nt-dot { width: 8px; height: 8px; background: var(--nt-accent); display: inline-block; margin-right: 10px; vertical-align: middle; }
+    .nt-sig {
+      font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 22px;
+      letter-spacing: -.02em; text-transform: lowercase;
+    }
+    .nt-sig::before { content: "_"; color: var(--nt-accent); }
+    .nt-bar { position: absolute; top: 150px; left: 0; right: 0; height: 22px; background: var(--nt-bars); z-index: 2; }
+    .nt-spine { position: absolute; left: 60px; top: var(--nt-list-top); bottom: 150px; width: 12px; background: var(--nt-bars); z-index: 6; }
+
+    /* número desregistrado: a cópia deslocada é um elemento duplicado */
+    .nt-big { position: relative; font-family: 'Anton', sans-serif; line-height: .74; letter-spacing: .01em; white-space: nowrap; }
+    .nt-big .nt-fg { position: relative; z-index: 2; color: var(--nt-fg); }
+    .nt-big .nt-ghost { position: absolute; top: 14px; left: 14px; z-index: 1; color: var(--nt-m1); }
+
+    /* rótulo vertical: rotate (html2canvas não faz writing-mode) */
+    .nt-vlabel {
+      position: absolute; top: var(--nt-list-top); left: 1014px; z-index: 6;
+      transform-origin: top left; transform: rotate(90deg); white-space: nowrap;
+    }
+    .nt-vlabel div { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 24px; letter-spacing: .34em; text-transform: uppercase; }
+    .nt-vlabel .nt-fg { position: relative; z-index: 2; color: var(--nt-fg); }
+    .nt-vlabel .nt-ghost { position: absolute; top: -6px; left: 6px; z-index: 1; color: var(--nt-m2); }
+
+    /* topo (os dois cartões): capa original à esquerda; nota, álbum e artista
+       presos à margem direita. O cartão 2 repete o topo em tamanho menor. */
+    .nt-notas { --nt-head-h: 380px; --nt-num: 260px; --nt-list-top: 540px; }
+    .nt-ver   { --nt-head-h: 250px; --nt-num: 170px; --nt-list-top: 420px; }
+    .nt-head {
+      position: absolute; top: 112px; left: 60px; right: 60px; z-index: 5;
+      display: flex; align-items: flex-start; gap: 44px;
+    }
+    /* sombra chapada como elemento próprio: o html2canvas pinta box-shadow por cima da imagem */
+    .nt-cover-wrap { flex: none; position: relative; width: var(--nt-head-h); height: var(--nt-head-h); }
+    .nt-shadow { position: absolute; top: 12px; left: 12px; width: 100%; height: 100%; background: var(--nt-m1); }
+    .nt-cover {
+      position: relative; width: 100%; height: 100%;
+      background-size: cover; background-position: center; background-repeat: no-repeat; background-color: var(--nt-bg);
+    }
+    .nt-side { flex: 1; min-width: 0; height: var(--nt-head-h); display: flex; flex-direction: column; align-items: flex-end; }
+    /* a vírgula do Anton desce abaixo da caixa (line-height .74): a margem reserva esse espaço */
+    .nt-side .nt-big { flex: none; font-size: var(--nt-num); margin: 0 14px calc(.2em + 14px) 0; }
+    .nt-album {
+      flex: 1; min-height: 0; overflow: hidden; align-self: stretch; text-align: right;
+      display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; gap: 12px;
+    }
+    .nt-t { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 46px; line-height: 1.02; letter-spacing: -.035em; }
+    .nt-m {
+      font-family: 'JetBrains Mono', monospace; font-size: 14px; letter-spacing: .2em;
+      text-transform: uppercase; color: rgba(var(--nt-fg-rgb),.72); white-space: nowrap;
+    }
+    .nt-m b { font-weight: 400; color: var(--nt-bars); }
+
+    /* cartão 1: lista de faixas, sem barras; fio fino entre as linhas */
+    .nt-list { position: absolute; left: 104px; right: 60px; top: var(--nt-list-top); bottom: 150px; z-index: 6; display: flex; }
+    .nt-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .nt-tr { flex: 1; display: grid; align-items: center; border-bottom: 1px solid rgba(var(--nt-fg-rgb),.12); }
+    .nt-tr:last-child, .nt-tr.nt-vazia, .nt-tr:has(+ .nt-tr.nt-vazia) { border-bottom: 0; }
+    .nt-n { font-family: 'JetBrains Mono', monospace; color: rgba(var(--nt-fg-rgb),.5); }
+    .nt-nm { font-family: 'Source Serif 4', Georgia, serif; }
+    .nt-sc { font-family: 'JetBrains Mono', monospace; font-weight: 700; text-align: right; }
+    .nt-one .nt-tr { grid-template-columns: 52px 1fr 90px; column-gap: 18px; }
+    .nt-one .nt-n { font-size: 16px; letter-spacing: .1em; }
+    .nt-one .nt-nm { font-size: 31px; line-height: 1.15; }
+    .nt-one .nt-sc { font-size: 30px; }
+    /* disco curto (até 6 faixas): topo e letra maiores */
+    .nt-curto { --nt-head-h: 460px; --nt-num: 300px; --nt-list-top: 620px; }
+    .nt-curto .nt-one .nt-n { font-size: 18px; }
+    .nt-curto .nt-one .nt-nm { font-size: 38px; }
+    .nt-curto .nt-one .nt-sc { font-size: 36px; }
+    /* duas colunas (acima de 12 faixas) */
+    .nt-two { gap: 48px; }
+    .nt-two .nt-tr { grid-template-columns: 34px 1fr 58px; column-gap: 10px; }
+    .nt-two .nt-n { font-size: 13px; }
+    .nt-two .nt-nm { font-size: 23px; line-height: 1.14; }
+    .nt-two .nt-sc { font-size: 22px; }
+    /* nota máxima: cor dominante; no p&b, bloco invertido */
+    .nt-tr.nt-max .nt-sc { color: var(--nt-at); }
+    .nt-pb .nt-tr.nt-max .nt-sc span { background: var(--nt-fg); color: var(--nt-bg); padding: 0 8px; }
+
+    /* cartão 2: veredito */
+    .nt-body {
+      position: absolute; left: 104px; right: 132px; top: var(--nt-list-top); bottom: 150px; z-index: 6;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .nt-k {
+      font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 15px; letter-spacing: .26em;
+      text-transform: uppercase; color: var(--nt-bars); margin-bottom: 10px;
+    }
+    .nt-p { font-family: 'Source Serif 4', Georgia, serif; font-size: 29px; line-height: 1.42; }
+    .nt-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+    .nt-duo .nt-nm { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 40px; line-height: 1.05; letter-spacing: -.03em; }
+    .nt-duo .nt-sc { font-size: 22px; margin-top: 8px; text-align: left; color: var(--nt-at); }
+    .nt-line { width: 96px; height: 5px; background: var(--nt-accent); margin-bottom: 22px; }
+    .nt-q { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-size: 40px; line-height: 1.25; }
   </style>
 </head>
 
@@ -1773,12 +1906,19 @@
       <div class="app-tagline">gerador de slides // 1080×1350</div>
     </header>
 
+    <nav class="abas" role="tablist">
+      <button class="aba on" type="button" role="tab" data-aba="musica" aria-selected="true">música · post</button>
+      <button class="aba" type="button" role="tab" data-aba="album" aria-selected="false">álbum · notas</button>
+    </nav>
+
     <section class="controls">
 
       <div class="control-group">
-        <label>JSON do post</label>
+        <label id="json-label">JSON do post</label>
         <textarea id="json-input"
           placeholder='{"id":"001","song":"...","artist":"...","year":2024,"album":"...","slides":{...},"caption":"..."}'></textarea>
+        <label style="margin-top:10px;">ou carregar arquivo .json</label>
+        <input type="file" id="json-file" accept=".json,application/json">
       </div>
 
       <div>
@@ -1806,7 +1946,7 @@
           </div>
           <div class="tone-grid" id="tone-grid" hidden></div>
           <div class="palette-swatches" id="palette-swatches"></div>
-          <label class="check" style="margin-top:10px;">
+          <label class="check" style="margin-top:10px;" data-so="musica">
             <input type="checkbox" id="cover-original">
             <span>capa original (sem filtro duotone)</span>
           </label>
@@ -1855,7 +1995,7 @@
           <div class="tone-grid" id="bars-grid" hidden></div>
         </div>
 
-        <div class="control-group">
+        <div class="control-group" data-so="musica">
           <label>Imagem dos slides 2 e 3 — opcional, fallback: capa</label>
           <input type="file" id="slide23-file" accept="image/*">
           <div class="bars-row" style="margin-top:10px;">
@@ -1870,12 +2010,12 @@
           </div>
         </div>
 
-        <div class="control-group">
+        <div class="control-group" data-so="musica">
           <label>Foto do slide 4 (curiosidade) — opcional, fallback: capa</label>
           <input type="file" id="curio-file" accept="image/*">
         </div>
 
-        <div class="control-group">
+        <div class="control-group" data-so="musica">
           <label>Sugestão de seguidor</label>
           <div class="suggestion-row">
             <label class="check">
@@ -1886,7 +2026,7 @@
           </div>
         </div>
 
-        <div class="control-group">
+        <div class="control-group" data-so="musica">
           <label>Linha visual</label>
           <div class="suggestion-row">
             <select id="linha-select">
@@ -1896,11 +2036,21 @@
             <input type="number" id="indie-number" min="1" max="99" placeholder="nº indicação" disabled>
           </div>
         </div>
+
+        <div class="control-group" data-so="album">
+          <label>Cor do cartão</label>
+          <select id="notas-modo">
+            <option value="auto">automático (capa sem cor vira p&amp;b)</option>
+            <option value="cor">sempre colorido</option>
+            <option value="pb">sempre p&amp;b</option>
+          </select>
+          <p class="hint" style="margin-top:8px;">a capa entra original. a cor dominante é a 1ª da desregistragem; os detalhes usam a cor das barras.</p>
+        </div>
       </div>
 
     </section>
 
-    <section class="wave-controls">
+    <section class="wave-controls" data-so="musica">
       <div class="control-group">
         <label>Waveform do slide 4 — gerar a partir da música</label>
         <p class="hint">
@@ -1922,11 +2072,11 @@
     <div class="action-bar">
       <button id="generate" type="button">gerar slides</button>
       <button class="ghost" id="download-all" type="button" disabled>baixar todos</button>
-      <select id="reel-family" class="ghost" title="família do reel" style="cursor:pointer;">
+      <select id="reel-family" class="ghost" title="família do reel" style="cursor:pointer;" data-so="musica">
         <option value="editorial">reel · editorial</option>
         <option value="tipografica">reel · tipográfica</option>
       </select>
-      <button class="ghost" id="gen-reel" type="button">gerar reel (9:16)</button>
+      <button class="ghost" id="gen-reel" type="button" data-so="musica">gerar reel (9:16)</button>
     </div>
 
     <div id="slides-container">
@@ -2032,6 +2182,11 @@
       principalS5Size: 100,
       // Servidor local de waveform: null=desconhecido, true=ok, false=offline.
       backendOk: null,
+      // Aba ativa: 'musica' (post de 5 slides) ou 'album' (cartão de notas).
+      aba: 'musica',
+      // Cartão de notas: 'auto' | 'cor' | 'pb' e a fração de pixels coloridos da capa.
+      notasModo: 'auto',
+      coverColorida: 1,
     };
 
     const BACKEND_URL = 'http://127.0.0.1:8765';
@@ -2207,6 +2362,9 @@
       const safe = s => String(s || '').toLowerCase()
         .normalize('NFD').replace(/[̀-ͯ]/g, '')
         .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      if (state.linha === 'notas') {
+        return `underscore-notas-${safe(state.data.artist)}-${safe(state.data.album)}-${String(i + 1).padStart(2, '0')}`;
+      }
       return `underscore-${state.data.id}-${safe(state.data.artist)}-${safe(state.data.song)}-${String(i + 1).padStart(2, '0')}`;
     }
 
@@ -2863,8 +3021,236 @@
       document.querySelectorAll('[data-linha="indie"] .in-s4 .in-wave').forEach(w => { w.innerHTML = html; });
     }
 
+    /* =========================================================
+       LINHA "NOTAS" — cartão de notas do álbum (2 cartões)
+       Entrada: {"linha":"notas","artist","album","year","tracks":[{"title","score"}],
+       "overall"?, "verdict":{"funciona","tropeca","best"?,"worst"?,"fecho"}}.
+       Cores: a dominante é a 1ª da desregistragem (puxada da capa), os
+       detalhes usam a cor das barras (complementar/análoga). Capa com menos
+       de 6% de pixels coloridos vira p&b: cartão 1 em papel, 2 em preto.
+       ========================================================= */
+    const NT_PAPEL = '#F4F1EA', NT_PRETO = '#0A0A0A';
+    // limites de caracteres do veredito, medidos com o cartão cheio
+    const NT_LIMITES = { funciona: 230, tropeca: 230, fecho: 90 };
+    const NT_ROTULOS = { funciona: 'o que funciona', tropeca: 'onde tropeça', fecho: 'fecho' };
+    const NT_NOME_MAX = 100; // altura máx. do nome da melhor/pior faixa (3 linhas em ~31px)
+
+    function ntFracaoColorida(img) {
+      try {
+        const c = document.createElement('canvas'); const size = 120;
+        c.width = c.height = size;
+        const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, size, size);
+        const data = ctx.getImageData(0, 0, size, size).data;
+        let viva = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]) >= 35) viva++;
+        }
+        return viva / (data.length / 4);
+      } catch (e) { return 1; } // canvas contaminado (CORS): trata como colorida
+    }
+    function ntEhPb() {
+      if (state.notasModo === 'pb') return true;
+      if (state.notasModo === 'cor') return false;
+      return state.coverColorida < 0.06;
+    }
+    function ntDominante() {
+      return (state.principalMisreg && state.principalMisreg[0]) || state.accent;
+    }
+    // paleta de cada cartão (0 = notas, 1 = veredito)
+    function ntPaleta(i) {
+      if (ntEhPb()) {
+        return i === 0
+          ? { bg: NT_PAPEL, fg: NT_PRETO, accent: NT_PRETO, m1: '#a8a39a', m2: '#a8a39a', bars: NT_PRETO, at: NT_PRETO }
+          : { bg: NT_PRETO, fg: NT_PAPEL, accent: NT_PAPEL, m1: '#5c5a56', m2: '#5c5a56', bars: NT_PAPEL, at: NT_PAPEL };
+      }
+      const dom = ntDominante();
+      const { h, s } = hexToHsl(dom);
+      const m2 = (state.principalMisreg && state.principalMisreg[1]) || deriveMisreg2(dom);
+      return {
+        bg: i === 0 ? hslToHex(h, 32, 6) : hslToHex(h, 30, 13),
+        fg: NT_PAPEL, accent: dom, m1: dom, m2,
+        bars: state.principalBars || deriveBars(dom, state.barsMode),
+        at: hslToHex(h, Math.max(50, s), 64),
+      };
+    }
+    function ntVars(i) {
+      const p = ntPaleta(i);
+      const { r, g, b } = hexToRgb(p.fg);
+      return `--nt-bg:${p.bg};--nt-fg:${p.fg};--nt-fg-rgb:${r},${g},${b};--nt-accent:${p.accent};` +
+        `--nt-m1:${p.m1};--nt-m2:${p.m2};--nt-bars:${p.bars};--nt-at:${p.at};`;
+    }
+
+    const ntFmt = (n) => (n >= 10 ? '10' : n.toFixed(1).replace('.', ','));
+    function ntOverall(d) {
+      const mean = d.tracks.reduce((s, t) => s + t.score, 0) / d.tracks.length;
+      const rounded = Math.round(mean * 10) / 10;
+      if (typeof d.overall === 'number') {
+        return { value: d.overall, kind: d.overall === rounded ? 'média' : 'impressão', mean: rounded };
+      }
+      return { value: rounded, kind: 'média', mean: rounded };
+    }
+    // melhor/pior: o que vier no JSON, senão a maior/menor nota (a primeira, no empate)
+    function ntPick(d, key, cmp) {
+      const named = d.verdict && d.verdict[key];
+      if (named) {
+        const t = d.tracks.find((x) => x.title.toLowerCase() === String(named).toLowerCase());
+        return t || { title: String(named), score: null };
+      }
+      return d.tracks.reduce((a, b) => (cmp(b.score, a.score) ? b : a));
+    }
+    // rodapé: artista / álbum; se não couber ao lado da assinatura, artista / ano
+    function ntRodape(d) {
+      const longo = `${d.artist} / ${d.album}`;
+      return (longo.length <= 40 ? longo : `${d.artist} / ${d.year}`).toUpperCase();
+    }
+    function ntChrome(d, comEspinha) {
+      return `
+        <div class="nt-half"></div><div class="nt-noise"></div><div class="nt-bar"></div>${comEspinha ? '<div class="nt-spine"></div>' : ''}
+        <div class="nt-top"><span><span class="nt-dot"></span>underscore</span><span>${escapeHtml(String(d.year))}</span></div>
+        <div class="nt-foot"><span>${escapeHtml(ntRodape(d))}</span><span class="nt-sig">underscore</span></div>`;
+    }
+    const ntBig = (txt) => `<div class="nt-big"><div class="nt-ghost">${escapeHtml(txt)}</div><div class="nt-fg">${escapeHtml(txt)}</div></div>`;
+    const ntVlabel = (txt) => `<div class="nt-vlabel"><div class="nt-ghost">${escapeHtml(txt)}</div><div class="nt-fg">${escapeHtml(txt)}</div></div>`;
+
+    // capa + nota + álbum; o mesmo nos dois cartões, mudam só os tamanhos
+    function ntTopo(d) {
+      const o = ntOverall(d);
+      const n = d.tracks.length;
+      const kind = o.kind === 'média' ? `média de ${n} faixas` : `nota de impressão · média ${ntFmt(o.mean)}`;
+      return `<div class="nt-head">
+          <div class="nt-cover-wrap"><div class="nt-shadow"></div>
+            <div class="nt-cover" style="background-image:url('${state.coverDataUrl}')"></div></div>
+          <div class="nt-side">
+            ${ntBig(ntFmt(o.value))}
+            <div class="nt-album">
+              <div class="nt-t">${escapeHtml(d.album)}</div>
+              <div class="nt-m">${escapeHtml(d.artist)} · <b>${kind}</b></div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function ntTrackRow(t, i, max) {
+      return `<div class="nt-tr${t.score === max ? ' nt-max' : ''}">
+        <span class="nt-n">${String(i + 1).padStart(2, '0')}</span>
+        <span class="nt-nm">${escapeHtml(t.title)}</span>
+        <span class="nt-sc"><span>${ntFmt(t.score)}</span></span>
+      </div>`;
+    }
+
+    function ntCardNotas(d) {
+      const max = Math.max(...d.tracks.map((t) => t.score));
+      const n = d.tracks.length;
+      let list;
+      if (n <= 12) {
+        list = `<div class="nt-list nt-one"><div class="nt-col">${d.tracks.map((t, i) => ntTrackRow(t, i, max)).join('')}</div></div>`;
+      } else {
+        const half = Math.ceil(n / 2);
+        // a segunda coluna ganha linhas vazias para as faixas alinharem lado a lado
+        const vazias = (k) => '<div class="nt-tr nt-vazia"></div>'.repeat(k);
+        const col = (arr, off) => `<div class="nt-col">${arr.map((t, i) => ntTrackRow(t, i + off, max)).join('')}${vazias(half - arr.length)}</div>`;
+        list = `<div class="nt-list nt-two">${col(d.tracks.slice(0, half), 0)}${col(d.tracks.slice(half), half)}</div>`;
+      }
+      // disco curto (até 6 faixas): o espaço que a lista não usa vai pro topo
+      const cls = `nt-card nt-notas${n <= 6 ? ' nt-curto' : ''}${ntEhPb() ? ' nt-pb' : ''}`;
+      return `<div class="${cls}" style="${ntVars(0)}">${ntChrome(d, true)}${ntTopo(d)}${list}</div>`;
+    }
+
+    function ntCardVeredito(d) {
+      const v = d.verdict || {};
+      const best = ntPick(d, 'best', (a, b) => a > b);
+      const worst = ntPick(d, 'worst', (a, b) => a < b);
+      const sc = (t) => (t.score == null ? '' : `<div class="nt-sc">${ntFmt(t.score)}</div>`);
+      return `<div class="nt-card nt-ver${ntEhPb() ? ' nt-pb' : ''}" style="${ntVars(1)}">
+        ${ntChrome(d, true)}
+        ${ntTopo(d)}
+        ${ntVlabel('veredito')}
+        <div class="nt-body">
+          <div><div class="nt-k">o que funciona</div><div class="nt-p">${escapeHtml(v.funciona || '')}</div></div>
+          <div><div class="nt-k">onde tropeça</div><div class="nt-p">${escapeHtml(v.tropeca || '')}</div></div>
+          <div class="nt-duo">
+            <div><div class="nt-k">melhor faixa</div><div class="nt-nm">${escapeHtml(best.title)}</div>${sc(best)}</div>
+            <div><div class="nt-k">pior faixa</div><div class="nt-nm">${escapeHtml(worst.title)}</div>${sc(worst)}</div>
+          </div>
+          <div class="nt-close"><div class="nt-line"></div><div class="nt-q">${escapeHtml(v.fecho || '')}</div></div>
+        </div>
+      </div>`;
+    }
+
+    // encolhe a fonte de 'de' até 'ate' px enquanto 'estoura()' for verdade
+    function ntEncolher(el, de, ate, estoura) {
+      let size = de;
+      el.style.fontSize = size + 'px';
+      while (estoura() && size > ate) { size -= 1; el.style.fontSize = size + 'px'; }
+      el.dataset.cabe = estoura() ? 'não' : 'sim';
+    }
+    function ntAjustar(root) {
+      // nome do álbum: cabe no espaço sob a nota. Mede a soma dos filhos: com
+      // justify-content:flex-end o que transborda vai pra cima e o scrollHeight não vê
+      root.querySelectorAll('.nt-album').forEach((box) => {
+        const t = box.querySelector('.nt-t');
+        const m = box.querySelector('.nt-m');
+        const gap = parseFloat(getComputedStyle(box).rowGap) || 0;
+        const inicio = box.closest('.nt-ver') ? 34 : 46;
+        ntEncolher(t, inicio, 18, () => t.offsetHeight + gap + m.offsetHeight > box.clientHeight);
+      });
+      root.querySelectorAll('.nt-duo .nt-nm').forEach((nm) => ntEncolher(nm, 40, 22, () => nm.offsetHeight > NT_NOME_MAX));
+    }
+
+    function ntValidar(d) {
+      if (!d || !Array.isArray(d.tracks) || !d.tracks.length) return 'JSON de notas sem "tracks"';
+      if (!d.artist || !d.album) return 'JSON de notas sem "artist" ou "album"';
+      if (d.year == null) return 'JSON de notas sem "year"';
+      const bad = d.tracks.find((t) => !t || !t.title || typeof t.score !== 'number' || t.score < 0 || t.score > 10);
+      if (bad) return `faixa inválida: "${(bad && bad.title) || '?'}" (precisa de title e score de 0 a 10, número)`;
+      return '';
+    }
+    // avisos que não impedem gerar: texto acima do limite
+    function ntAvisos(d) {
+      const v = d.verdict || {};
+      return Object.keys(NT_LIMITES)
+        .filter((k) => (v[k] || '').length > NT_LIMITES[k])
+        .map((k) => `${NT_ROTULOS[k]}: ${(v[k] || '').length}/${NT_LIMITES[k]} caracteres`);
+    }
+
+    function renderNotas() {
+      const d = state.data;
+      const err = ntValidar(d);
+      if (err) { showMsg(err, 'error'); return; }
+      const cards = [ntCardNotas(d), ntCardVeredito(d)];
+      const nomes = ['notas', 'veredito'];
+      els.renderStage.setAttribute('data-linha', 'notas');
+      els.slidesContainer.setAttribute('data-linha', 'notas');
+      els.renderStage.innerHTML = cards.map((html, i) =>
+        `<div id="stage-slide-${i}" class="stage-slot">${html}</div>`).join('');
+      els.slidesContainer.innerHTML = `<div class="slides-grid">` + cards.map((html, i) => `
+    <div class="slide-card">
+      <div class="slide-preview-wrapper"><div class="slide-scale">${html}</div></div>
+      <div class="slide-actions">
+        <span>cartão 0${i + 1} · ${nomes[i]}</span>
+        <div class="slide-actions-right">
+          <button class="ghost small" data-i="${i}" type="button">baixar png</button>
+        </div>
+      </div>
+    </div>`).join('') + `</div>`;
+      els.slidesContainer.querySelectorAll('button[data-i]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (firePendingShare(btn)) return;
+          downloadSlide(parseInt(btn.dataset.i, 10))
+            .catch(e => showMsg('falha ao baixar: ' + e.message, 'error'));
+        });
+      });
+      const ajustarTudo = () => { ntAjustar(els.renderStage); ntAjustar(els.slidesContainer); };
+      ajustarTudo();
+      document.fonts.ready.then(ajustarTudo);
+    }
+
+    // quantos slides/cartões a linha atual exporta
+    function slideCount() { return state.linha === 'notas' ? 2 : 5; }
+
     function renderAll() {
       clearPendingShares();
+      if (state.linha === 'notas') { renderNotas(); return; }
       const d = state.data;
       if (!d || !d.slides) {
         showMsg('JSON sem os campos esperados', 'error');
@@ -3198,8 +3584,8 @@
       try {
         if (isIOS() && navigator.share && navigator.canShare) {
           const files = [];
-          for (let i = 0; i < 5; i++) {
-            btn.textContent = `gerando ${i + 1}/5`;
+          for (let i = 0; i < slideCount(); i++) {
+            btn.textContent = `gerando ${i + 1}/${slideCount()}`;
             const blob = await renderSlideBlob(i);
             if (blob) files.push(toPngFile(blob, exportFilenameBase(i) + '.png'));
           }
@@ -3215,20 +3601,22 @@
           }
         } else if (isMobileViewport() && typeof JSZip !== 'undefined') {
           const zip = new JSZip();
-          for (let i = 0; i < 5; i++) {
-            btn.textContent = `gerando ${i + 1}/5`;
+          for (let i = 0; i < slideCount(); i++) {
+            btn.textContent = `gerando ${i + 1}/${slideCount()}`;
             const blob = await renderSlideBlob(i);
             if (blob) zip.file(exportFilenameBase(i) + '.png', blob);
           }
           btn.textContent = 'zipando…';
           const zipBlob = await zip.generateAsync({ type: 'blob' });
-          const zipName = `underscore-${state.data.id}-${state.data.artist}-${state.data.song}`
+          const zipName = (state.linha === 'notas'
+            ? `underscore-notas-${state.data.artist}-${state.data.album}`
+            : `underscore-${state.data.id}-${state.data.artist}-${state.data.song}`)
             .toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
             .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.zip';
           triggerBlobDownload(zipBlob, zipName);
         } else {
-          for (let i = 0; i < 5; i++) {
-            btn.textContent = `baixando ${i + 1}/5 (png)`;
+          for (let i = 0; i < slideCount(); i++) {
+            btn.textContent = `baixando ${i + 1}/${slideCount()} (png)`;
             await downloadSlide(i);
             await new Promise(r => setTimeout(r, 350));
           }
@@ -3253,6 +3641,7 @@
         const { img, dataUrl } = await loadImageFromFile(file);
         state.coverImage = img;
         state.coverDataUrl = dataUrl;
+        state.coverColorida = ntFracaoColorida(img);
         state.palette = []; renderPalette(); // paleta antiga não vale mais
         autoMisregFromCover(); // cores da desregistragem (principal) puxam da nova capa
         showMsg(`capa carregada: ${img.naturalWidth}×${img.naturalHeight}px`, 'info');
@@ -3269,6 +3658,7 @@
         const { img, dataUrl } = await loadImageFromUrl(url);
         state.coverImage = img;
         state.coverDataUrl = dataUrl;
+        state.coverColorida = ntFracaoColorida(img);
         state.palette = []; renderPalette();
         autoMisregFromCover();
         showMsg(`capa carregada: ${img.naturalWidth}×${img.naturalHeight}px`, 'info');
@@ -3666,6 +4056,24 @@
         showMsg('JSON inválido: ' + e.message, 'error');
         return;
       }
+      const ehNotas = data.linha === 'notas' || (Array.isArray(data.tracks) && !data.slides);
+      if (state.aba === 'album') {
+        if (!ehNotas) { showMsg('esse JSON é de post: use a aba "música"', 'error'); return; }
+        const err = ntValidar(data);
+        if (err) { showMsg(err, 'error'); return; }
+        if (!state.coverImage) { showMsg('carregue a capa antes de gerar', 'error'); return; }
+        state.data = data;
+        state.linha = 'notas';
+        if (!state.principalMisreg) autoMisregFromCover();
+        renderAll();
+        els.downloadAll.disabled = false;
+        const avisos = ntAvisos(data);
+        if (avisos.length) showMsg('acima do limite: ' + avisos.join(' · '), 'error', 9000);
+        const pb = ntEhPb() ? ' · capa sem cor: layout p&b' : '';
+        showMsg('cartões gerados' + pb + '. use "baixar png" em cada um ou "baixar todos".', 'info');
+        return;
+      }
+      if (ehNotas) { showMsg('esse JSON é de álbum (cartão de notas): use a aba "álbum"', 'error'); return; }
       if (!data.slides || !data.slides.hook || !data.slides.closing) {
         showMsg('JSON incompleto: faltam campos em "slides"', 'error');
         return;
@@ -3911,6 +4319,7 @@
 
     async function generateReel(){
       if(!state.data){ showMsg('cole o JSON e gere os slides primeiro','error'); return; }
+      if(state.linha==='notas'){ showMsg('o reel é só da aba música','error'); return; }
       const family=(document.getElementById('reel-family')||{}).value||'editorial';
       if(family==='editorial' && !state.coverImage){ showMsg('carregue a capa antes de gerar o reel Editorial','error'); return; }
       const mime=reelPickMime();
@@ -4126,6 +4535,65 @@
     document.getElementById('gen-reel').addEventListener('click', e => {
       if (firePendingShare(e.currentTarget)) return;
       generateReel();
+    });
+
+    /* =========================================================
+       ABAS (música x álbum) + JSON por arquivo
+       Cada aba guarda o próprio JSON; trocar de aba limpa a prévia.
+       ========================================================= */
+    const jsonPorAba = { musica: '', album: '' };
+    const PLACEHOLDER_JSON = {
+      musica: els.jsonInput.getAttribute('placeholder'),
+      album: '{"linha":"notas","artist":"...","album":"...","year":2007,"tracks":[{"title":"...","score":9}],"verdict":{"funciona":"...","tropeca":"...","best":"...","fecho":"..."}}',
+    };
+    function trocarAba(aba) {
+      if (aba === state.aba) return;
+      jsonPorAba[state.aba] = els.jsonInput.value;
+      state.aba = aba;
+      document.body.dataset.aba = aba;
+      document.querySelectorAll('.aba').forEach((b) => {
+        const on = b.dataset.aba === aba;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      els.jsonInput.value = jsonPorAba[aba];
+      els.jsonInput.setAttribute('placeholder', PLACEHOLDER_JSON[aba]);
+      document.getElementById('json-label').textContent = aba === 'album' ? 'JSON do álbum' : 'JSON do post';
+      // linha: 'notas' na aba álbum; na aba música, volta ao seletor
+      state.linha = aba === 'album' ? 'notas' : (els.linhaSelect.value === 'indie' ? 'indie' : 'principal');
+      state.data = null;
+      clearPendingShares();
+      clearMsgs();
+      els.renderStage.innerHTML = '';
+      els.slidesContainer.innerHTML = `<div class="empty-state">${aba === 'album'
+        ? 'cole o JSON do álbum (ou carregue o arquivo), carregue a capa e clique em gerar'
+        : 'cole o JSON, carregue a capa e clique em gerar'}</div>`;
+      els.downloadAll.disabled = true;
+      els.generate.textContent = aba === 'album' ? 'gerar cartões' : 'gerar slides';
+    }
+    document.body.dataset.aba = 'musica';
+    document.querySelectorAll('.aba').forEach((b) => b.addEventListener('click', () => trocarAba(b.dataset.aba)));
+
+    document.getElementById('json-file').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      clearMsgs();
+      try {
+        const txt = await file.text();
+        JSON.parse(txt); // só valida; o gerar faz o resto
+        els.jsonInput.value = txt;
+        if (state.coverImage) els.generate.click();
+        else showMsg(`${file.name} carregado. carregue a capa e clique em gerar`, 'info');
+      } catch (err) {
+        showMsg(`${file.name}: JSON inválido (${err.message})`, 'error');
+      } finally {
+        e.target.value = ''; // permite recarregar o mesmo arquivo
+      }
+    });
+
+    document.getElementById('notas-modo').addEventListener('change', (e) => {
+      state.notasModo = e.target.value;
+      if (state.data && state.linha === 'notas') renderAll();
     });
 
     pingBackend();
