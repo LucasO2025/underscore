@@ -162,8 +162,13 @@
     /* a vírgula do Anton desce abaixo da caixa (line-height .74): a margem
        reserva esse espaço, mais o deslocamento da cópia desregistrada */
     .c-notas .big { flex: none; font-size: 260px; margin-bottom: calc(.2em + 14px); }
+    /* nota encostada à direita: a cópia desregistrada (+14px) termina na margem */
+    .c-notas .side { align-items: flex-start; }
+    .c-notas.nota-dir .big { align-self: flex-end; margin-right: 14px; }
+    /* o título e a linha do artista acompanham a nota na margem direita */
+    .c-notas.nota-dir .album { align-items: flex-end; text-align: right; }
     .c-notas .album {
-      flex: 1; min-height: 0; overflow: hidden;
+      flex: 1; min-height: 0; overflow: hidden; align-self: stretch;
       display: flex; flex-direction: column; justify-content: flex-end; gap: 12px;
     }
     .c-notas .album .t {
@@ -514,7 +519,7 @@
       const cover = `<div class="cover-wrap"><div class="shadow"></div>${state.cover
         ? `<div class="cover" style="background-image:url('${state.cover}')"></div>`
         : `<div class="cover empty">capa</div>`}</div>`;
-      return `<div class="card c-notas" style="${vars()}">
+      return `<div class="card c-notas nota-dir" style="${vars()}">
         ${chrome(d)}
         <div class="head">
           ${cover}
