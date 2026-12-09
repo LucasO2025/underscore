@@ -71,6 +71,8 @@
     .swatches button { width: 32px; height: 32px; padding: 0; }
     .hex { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #bbb; }
     .msg { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #e0a060; min-height: 14px; }
+    .limites { font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.7; color: var(--ui-muted); }
+    .limites .estourou { color: #e0605a; }
     .note { font-size: 12px; color: var(--ui-muted); line-height: 1.5; margin: 0; }
 
     /* ---------------- prévia ---------------- */
@@ -137,51 +139,52 @@
     .card .vlabel .ghost { position: absolute; top: -6px; left: 6px; z-index: 1; color: var(--misreg2); }
 
     /* ---------------- cartão 1 · notas ---------------- */
-    /* topo: capa grande à esquerda; à direita a nota e, embaixo dela, o nome
-       do álbum, que encolhe até caber (ver ajustarTitulos) */
-    .c-notas { --head-h: 380px; --list-top: 540px; }
-    .c-notas .head {
+    /* topo (os dois cartões): capa à esquerda; à direita a nota e, embaixo
+       dela, o nome do álbum, que encolhe até caber (ver ajustar). O cartão 2
+       repete o topo do 1 em tamanho menor, para quem cai direto nele saber
+       de que disco se trata. */
+    .c-notas { --head-h: 380px; --num: 260px; --list-top: 540px; }
+    .c-ver   { --head-h: 250px; --num: 170px; --list-top: 420px; }
+    .topo .head {
       position: absolute; top: 112px; left: 60px; right: 60px; z-index: 5;
       display: flex; align-items: flex-start; gap: 44px;
     }
     /* sombra chapada na cor dominante como elemento próprio: o html2canvas
        pinta box-shadow por cima da imagem de fundo */
-    .c-notas .cover-wrap { flex: none; position: relative; width: var(--head-h); height: var(--head-h); }
-    .c-notas .cover-wrap .shadow { position: absolute; top: 12px; left: 12px; width: 100%; height: 100%; background: var(--misreg1); }
-    .c-notas .cover {
+    .topo .cover-wrap { flex: none; position: relative; width: var(--head-h); height: var(--head-h); }
+    .topo .cover-wrap .shadow { position: absolute; top: 12px; left: 12px; width: 100%; height: 100%; background: var(--misreg1); }
+    .topo .cover {
       position: relative; width: 100%; height: 100%;
       background-size: cover; background-position: center; background-color: var(--ink);
     }
-    .c-notas .cover.empty {
+    .topo .cover.empty {
       display: flex; align-items: center; justify-content: center;
       font-family: 'JetBrains Mono', monospace; font-size: 14px; letter-spacing: .2em;
       color: rgba(244,241,234,.4); text-transform: uppercase; border: 1px dashed rgba(244,241,234,.25);
       background-image: linear-gradient(rgba(244,241,234,.06), rgba(244,241,234,.06));
     }
-    .c-notas .side { flex: 1; min-width: 0; height: var(--head-h); display: flex; flex-direction: column; }
-    /* a vírgula do Anton desce abaixo da caixa (line-height .74): a margem
-       reserva esse espaço, mais o deslocamento da cópia desregistrada */
-    .c-notas .big { flex: none; font-size: 260px; margin-bottom: calc(.2em + 14px); }
-    /* nota encostada à direita: a cópia desregistrada (+14px) termina na margem */
-    .c-notas .side { align-items: flex-start; }
-    .c-notas.nota-dir .big { align-self: flex-end; margin-right: 14px; }
-    /* o título e a linha do artista acompanham a nota na margem direita */
-    .c-notas.nota-dir .album { align-items: flex-end; text-align: right; }
-    .c-notas .album {
-      flex: 1; min-height: 0; overflow: hidden; align-self: stretch;
-      display: flex; flex-direction: column; justify-content: flex-end; gap: 12px;
+    /* nota, título e linha do artista presos à margem direita */
+    .topo .side {
+      flex: 1; min-width: 0; height: var(--head-h); display: flex; flex-direction: column; align-items: flex-end;
     }
-    .c-notas .album .t {
+    /* a vírgula do Anton desce abaixo da caixa (line-height .74): a margem
+       reserva esse espaço, mais o deslocamento da cópia desregistrada (+14px) */
+    .topo .big { flex: none; font-size: var(--num); margin: 0 14px calc(.2em + 14px) 0; }
+    .topo .album {
+      flex: 1; min-height: 0; overflow: hidden; align-self: stretch; text-align: right;
+      display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; gap: 12px;
+    }
+    .topo .album .t {
       font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 46px;
       line-height: 1.02; letter-spacing: -.035em;
     }
-    .c-notas .album .m {
+    .topo .album .m {
       font-family: 'JetBrains Mono', monospace; font-size: 14px; letter-spacing: .2em;
       text-transform: uppercase; color: rgba(244,241,234,.72); white-space: nowrap;
     }
-    .c-notas .album .m b { font-weight: 400; color: var(--bars); }
+    .topo .album .m b { font-weight: 400; color: var(--bars); }
 
-    .c-notas .spine, .c-notas .vlabel { top: var(--list-top); }
+    .topo .spine, .topo .vlabel { top: var(--list-top); }
     .c-notas .list { position: absolute; left: 104px; right: 132px; top: var(--list-top); bottom: 150px; z-index: 6; display: flex; }
     .c-notas .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     /* cada faixa ocupa a mesma altura; fio fino entre elas, sem barra de nota */
@@ -209,10 +212,8 @@
 
     /* ---------------- cartão 2 · veredito ---------------- */
     .c-ver { background: var(--ink2); }
-    .c-ver .head { position: absolute; top: 112px; left: 52px; z-index: 5; }
-    .c-ver .big { font-size: 236px; }
     .c-ver .body {
-      position: absolute; left: 104px; right: 132px; top: 470px; bottom: 150px; z-index: 6;
+      position: absolute; left: 104px; right: 132px; top: var(--list-top); bottom: 150px; z-index: 6;
       display: flex; flex-direction: column; justify-content: space-between;
     }
     .c-ver .k {
@@ -221,6 +222,7 @@
     }
     .c-ver .p { font-family: 'Source Serif 4', Georgia, serif; font-size: 29px; line-height: 1.42; }
     .c-ver .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+    /* o nome da faixa encolhe até caber em NOME_MAX px de altura (ver ajustar) */
     .c-ver .duo .nm {
       font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 40px;
       line-height: 1.05; letter-spacing: -.03em;
@@ -272,6 +274,7 @@
         <label for="json">Dados (JSON)</label>
         <textarea id="json" spellcheck="false"></textarea>
         <div class="msg" id="msg"></div>
+        <div class="limites" id="limites"></div>
       </div>
 
       <div class="group">
@@ -482,27 +485,62 @@
       </div>`;
     }
 
-    // o nome do álbum começa em 46px e encolhe até caber no espaço sob a nota.
-    // mede a soma dos filhos: com justify-content:flex-end o que transborda
-    // vai para cima, e o scrollHeight não enxerga esse lado
-    function ajustarTitulos(root) {
-      root.querySelectorAll('.c-notas .album').forEach((box) => {
+    // encolhe a fonte de um elemento, de 'de' até 'ate' px, enquanto 'estoura()' for verdade
+    function encolher(el, de, ate, estoura) {
+      let size = de;
+      el.style.fontSize = size + 'px';
+      while (estoura() && size > ate) { size -= 1; el.style.fontSize = size + 'px'; }
+      el.dataset.cabe = estoura() ? 'não' : 'sim';
+    }
+    const NOME_MAX = 100; // altura máxima do nome da melhor/pior faixa (3 linhas em ~31px)
+
+    function ajustar(root) {
+      // nome do álbum: cabe no espaço sob a nota. mede a soma dos filhos: com
+      // justify-content:flex-end o que transborda vai para cima, e o
+      // scrollHeight não enxerga esse lado
+      root.querySelectorAll('.topo .album').forEach((box) => {
         const t = box.querySelector('.t');
         const m = box.querySelector('.m');
         const gap = parseFloat(getComputedStyle(box).rowGap) || 0;
-        const ocupa = () => t.offsetHeight + gap + m.offsetHeight;
-        let size = 46;
-        t.style.fontSize = size + 'px';
-        while (ocupa() > box.clientHeight && size > 20) {
-          size -= 1;
-          t.style.fontSize = size + 'px';
-        }
-        t.dataset.cabe = ocupa() > box.clientHeight ? 'não' : 'sim';
+        const inicio = box.closest('.c-ver') ? 34 : 46;
+        encolher(t, inicio, 18, () => t.offsetHeight + gap + m.offsetHeight > box.clientHeight);
       });
+      root.querySelectorAll('.c-ver .duo .nm').forEach((nm) => encolher(nm, 40, 22, () => nm.offsetHeight > NOME_MAX));
+    }
+
+    // limites de caracteres do veredito, medidos com o cartão cheio
+    const LIMITES = { funciona: 230, tropeca: 230, fecho: 90 };
+    const ROTULOS = { funciona: 'o que funciona', tropeca: 'onde tropeça', fecho: 'fecho' };
+    function mostrarLimites(d) {
+      const v = d.verdict || {};
+      const linhas = Object.keys(LIMITES).map((k) => {
+        const n = (v[k] || '').length;
+        return `<div class="${n > LIMITES[k] ? 'estourou' : ''}">${ROTULOS[k]}: ${n}/${LIMITES[k]}</div>`;
+      });
+      $('limites').innerHTML = linhas.join('');
+    }
+
+    // capa + nota + álbum; o mesmo nos dois cartões, mudam só os tamanhos
+    function topo(d) {
+      const o = overall(d);
+      const n = d.tracks.length;
+      const meta = `${esc(d.artist)} · <b>${o.kind === 'média' ? `média de ${n} faixas` : `nota de impressão · média ${fmt(o.mean)}`}</b>`;
+      const cover = `<div class="cover-wrap"><div class="shadow"></div>${state.cover
+        ? `<div class="cover" style="background-image:url('${state.cover}')"></div>`
+        : `<div class="cover empty">capa</div>`}</div>`;
+      return `<div class="head">
+          ${cover}
+          <div class="side">
+            ${big(fmt(o.value))}
+            <div class="album">
+              <div class="t">${esc(d.album)}</div>
+              <div class="m">${meta}</div>
+            </div>
+          </div>
+        </div>`;
     }
 
     function cardNotas(d) {
-      const o = overall(d);
       const max = Math.max(...d.tracks.map((t) => t.score));
       const n = d.tracks.length;
       let list;
@@ -515,22 +553,9 @@
         const col = (arr, off) => `<div class="col">${arr.map((t, i) => trackRow(t, i + off, max)).join('')}${vazias(half - arr.length)}</div>`;
         list = `<div class="list two">${col(d.tracks.slice(0, half), 0)}${col(d.tracks.slice(half), half)}</div>`;
       }
-      const meta = `${esc(d.artist)} · <b>${o.kind === 'média' ? `média de ${n} faixas` : `nota de impressão · média ${fmt(o.mean)}`}</b>`;
-      const cover = `<div class="cover-wrap"><div class="shadow"></div>${state.cover
-        ? `<div class="cover" style="background-image:url('${state.cover}')"></div>`
-        : `<div class="cover empty">capa</div>`}</div>`;
-      return `<div class="card c-notas nota-dir" style="${vars()}">
+      return `<div class="card c-notas topo" style="${vars()}">
         ${chrome(d)}
-        <div class="head">
-          ${cover}
-          <div class="side">
-            ${big(fmt(o.value))}
-            <div class="album">
-              <div class="t">${esc(d.album)}</div>
-              <div class="m">${meta}</div>
-            </div>
-          </div>
-        </div>
+        ${topo(d)}
         ${vlabel('notas')}
         ${list}
       </div>`;
@@ -541,10 +566,10 @@
       const best = pick(d, 'best', (a, b) => a > b);
       const worst = pick(d, 'worst', (a, b) => a < b);
       const sc = (t) => (t.score == null ? '' : `<div class="sc">${fmt(t.score)}</div>`);
-      return `<div class="card c-ver" style="${vars()}">
+      return `<div class="card c-ver topo" style="${vars()}">
         ${chrome(d)}
-        <div class="head">${big('veredito'.toUpperCase())}</div>
-        ${vlabel(d.album)}
+        ${topo(d)}
+        ${vlabel('veredito')}
         <div class="body">
           <div><div class="k">o que funciona</div><div class="p">${esc(v.funciona || '')}</div></div>
           <div><div class="k">onde tropeça</div><div class="p">${esc(v.tropeca || '')}</div></div>
@@ -564,8 +589,9 @@
       $('preview').innerHTML = cards.map((html, i) => `
         <div class="frame"><div class="cap"><span>${caps[i]}</span><span>1080 × 1350</span></div>
         <div class="scaler">${html}</div></div>`).join('');
-      ajustarTitulos($('preview'));
-      document.fonts.ready.then(() => ajustarTitulos($('preview')));
+      ajustar($('preview'));
+      document.fonts.ready.then(() => ajustar($('preview')));
+      mostrarLimites(d);
       $('accent').value = state.accent;
       $('accent-hex').textContent = state.accent.toUpperCase();
       $('bars-hex').textContent = barsFrom(state.accent, state.barsMode).toUpperCase();
@@ -635,7 +661,7 @@
       await document.fonts.ready;
       const stage = $('stage');
       stage.innerHTML = i === 0 ? cardNotas(d) : cardVeredito(d);
-      ajustarTitulos(stage);
+      ajustar(stage);
       const canvas = await html2canvas(stage.firstElementChild, { scale: 1, backgroundColor: null, useCORS: true, logging: false });
       stage.innerHTML = '';
       const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
