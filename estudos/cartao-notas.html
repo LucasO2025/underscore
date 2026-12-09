@@ -257,8 +257,7 @@
         <span class="lbl">Modo</span>
         <div class="row">
           <button type="button" data-modo="cor" class="on">cor</button>
-          <button type="button" data-modo="contraste">p&amp;b claro/escuro</button>
-          <button type="button" data-modo="cinza">p&amp;b cinzas</button>
+          <button type="button" data-modo="contraste">p&amp;b</button>
         </div>
       </div>
 
@@ -482,7 +481,6 @@
     // paleta de cada cartão (0 = notas, 1 = veredito)
     //  cor:       fundo tingido pela cor dominante; detalhes na complementar
     //  contraste: capa p&b; cartão 1 em papel claro, cartão 2 em preto
-    //  cinza:     capa p&b; os dois cartões escuros, em cinzas neutros
     const PAPEL = '#F4F1EA', PRETO = '#0A0A0A';
     const rgb = (hex) => { const { r, g, b } = hexToRgb(hex); return `${r},${g},${b}`; };
     function paleta(i) {
@@ -491,9 +489,6 @@
         return i === 0
           ? { bg: PAPEL, fg: PRETO, accent: PRETO, m1: '#a8a39a', m2: '#a8a39a', bars: PRETO, at: PRETO }
           : { bg: PRETO, fg: PAPEL, accent: PAPEL, m1: '#5c5a56', m2: '#5c5a56', bars: PAPEL, at: PAPEL };
-      }
-      if (state.modo === 'cinza') {
-        return { bg: i === 0 ? '#161616' : '#262626', fg: PAPEL, accent: '#bdbab3', m1: '#6b6964', m2: '#8a8782', bars: '#bdbab3', at: '#ffffff' };
       }
       return { bg: i === 0 ? inkFrom(a) : inkLightFrom(a), fg: PAPEL, accent: a, m1: a, m2: misreg2From(a), bars: barsFrom(a, state.barsMode), at: accentTextFrom(a) };
     }
