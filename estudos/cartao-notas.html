@@ -200,6 +200,11 @@
     .c-notas .list.one .nm { font-size: 31px; line-height: 1.15; }
     .c-notas .list.one .sc { font-size: 30px; }
 
+    /* disco curto (até 6 faixas) */
+    .c-notas.curto .list.one .n { font-size: 18px; }
+    .c-notas.curto .list.one .nm { font-size: 38px; }
+    .c-notas.curto .list.one .sc { font-size: 36px; }
+
     /* duas colunas (acima de 12 faixas) */
     .c-notas .list.two { gap: 48px; }
     .c-notas .list.two .tr { grid-template-columns: 34px 1fr 58px; column-gap: 10px; }
@@ -588,7 +593,11 @@
         const col = (arr, off) => `<div class="col">${arr.map((t, i) => trackRow(t, i + off, max)).join('')}${vazias(half - arr.length)}</div>`;
         list = `<div class="list two">${col(d.tracks.slice(0, half), 0)}${col(d.tracks.slice(half), half)}</div>`;
       }
-      return `<div class="card c-notas topo${pb()}" style="${vars(0)}">
+      // disco curto (até 6 faixas): o espaço que a lista não usa vai para o topo,
+      // com capa e nota maiores, e a lista ganha letra maior
+      const curto = n <= 6;
+      const extra = curto ? '--head-h:460px;--num:300px;--list-top:620px;' : '';
+      return `<div class="card c-notas topo${curto ? ' curto' : ''}${pb()}" style="${vars(0)}${extra}">
         ${chrome(d)}
         ${topo(d)}
         ${list}
