@@ -1791,6 +1791,7 @@
     .nr-msg { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: #e0a060; min-height: 18px; margin-top: 10px; line-height: 1.5; }
     .nr-form { display: grid; gap: 18px; }
     .nr-nota { margin: 0; font-size: 0.85rem; line-height: 1.55; color: var(--ui-muted); }
+    .nr-versao { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; }
     .nr-geral { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .nr-campo { display: grid; gap: 6px; }
     .nr-campo > span {
@@ -1993,7 +1994,8 @@
         <div class="nr-msg" id="nr-msg"></div>
       </div>
       <div class="nr-form">
-        <p class="nr-nota">Grave a tela do Spotify, uma gravação por música, começando um pouco antes do momento que te pegou. A 1ª precisa de uns 7 s antes do momento (ela toca abafada por baixo da intro); a 2ª e a 3ª, uns 3 s (elas entram por baixo do fim da anterior). Suba as gravações e as capas e gere. Mantenha a tela ligada e o Safari aberto enquanto grava.</p>
+        <p class="nr-nota nr-versao">versão 11/12 · corte automático pelo início do som</p>
+        <p class="nr-nota">Grave a tela do Spotify, uma gravação por música, começando um pouco antes do momento que te pegou. Dê o play uns 7 s antes do momento na 1ª (ela toca abafada por baixo da intro) e uns 3 s antes na 2ª e na 3ª (elas entram por baixo do fim da anterior): o gerador acha onde o som começa e já posiciona o momento. Se precisar, ajuste no controle "o momento". Suba as gravações e as capas e gere. Mantenha a tela ligada e o Safari aberto enquanto grava.</p>
         <div class="nr-geral">
           <label class="nr-campo"><span>Edição nº</span><input type="number" id="nr-edicao" min="1" max="999" value="1"></label>
           <label class="nr-campo"><span>Segundos por música</span><input type="number" id="nr-clip" min="12" max="25" value="18"></label>
@@ -5146,7 +5148,8 @@
       // onde o trecho começa na gravação. Com intro, a 1ª música toca abafada por
       // baixo dela inteira, com os segundos de antes do momento escolhido; se a
       // gravação não tiver esse respiro, o trecho anda para frente
-      const inicioTrecho = (i) => (i === 0 && duracaoIntro() ? Math.max(musicas[0].offset, INTRO) : musicas[i].offset);
+      // a intro nunca toca o silêncio do começo da gravação: se faltar respiro, o trecho anda
+      const inicioTrecho = (i) => (i === 0 && duracaoIntro() ? Math.max(musicas[0].offset, (musicas[0].somComeca || 0) + INTRO) : musicas[i].offset);
       function picos(i, clip) {
         const m = musicas[i], off = inicioTrecho(i);
         const chave = `${off}|${clip}|${!!m.audio}`;
@@ -5404,9 +5407,28 @@
           ac.createMediaElementSource(v).connect(f); f.connect(mestre);
           m.video = v; m.filtro = f; m.dur = v.duration;
         }
-        m.offset = Math.min(m.offset, Math.max(0, m.dur - clipAtual()));
+        posicionarCorte(i);
         renderForm();
-        msg(m.audio ? `música ${i + 1}: som carregado (${m.dur.toFixed(1)} s)` : `música ${i + 1}: o Safari não leu o som direto. Toque em "ler o som tocando" no card dela (leva ${Math.ceil(m.dur)} s).`);
+        msg(m.audio ? `música ${i + 1}: som carregado (${m.dur.toFixed(1)} s, o som começa em ${m.somComeca.toFixed(1)} s)` : `música ${i + 1}: o Safari não leu o som direto. Toque em "ler o som tocando" no card dela (leva ${Math.ceil(m.dur)} s).`);
+      }
+      /* A gravação de tela começa em silêncio: ela é iniciada, o Spotify é aberto e só
+         então vem o play. Aqui se acha onde o som de fato começa (o primeiro trecho de
+         20 ms acima de -42 dBFS) e o corte é posto a partir dele, como pedem as
+         instruções: 7 s depois na 1ª música (o respiro da intro), 3 s nas outras (o do
+         cruzamento). A intro e o cruzamento nunca usam o trecho silencioso. */
+      function ondeComecaOSom(buf) {
+        const sr = buf.sampleRate, L = buf.getChannelData(0), R = buf.getChannelData(buf.numberOfChannels > 1 ? 1 : 0), jan = Math.floor(sr * 0.02);
+        for (let a = 0; a + jan < L.length; a += jan) {
+          let q = 0; for (let i = a; i < a + jan; i += 2) { const x = (L[i] + R[i]) / 2; q += x * x; }
+          if (Math.sqrt(q / (jan / 2)) > 0.008) return a / sr;
+        }
+        return 0;
+      }
+      const respiro = (i) => (i === 0 && duracaoIntro() ? 7 : 3);
+      function posicionarCorte(i) {
+        const m = musicas[i];
+        m.somComeca = m.audio ? ondeComecaOSom(m.audio) : 0;
+        m.offset = Math.max(0, Math.min(m.somComeca + respiro(i), m.dur - clipAtual()));
       }
       // captura o som tocando o arquivo, sem sair na caixa: elemento → Web Audio → cópia das amostras
       async function lerTocando(i) {
@@ -5426,8 +5448,8 @@
         L.forEach((c, k) => { buf.getChannelData(0).set(c, o); buf.getChannelData(1).set(R[k], o); o += c.length; });
         if (m.video) m.video.pause();
         m.audio = buf; m.video = null; m.dur = buf.duration; m.picos = null;
-        m.offset = Math.min(m.offset, Math.max(0, m.dur - clipAtual()));
-        renderForm(); msg(`música ${i + 1}: som lido (${m.dur.toFixed(1)} s)`);
+        posicionarCorte(i);
+        renderForm(); msg(`música ${i + 1}: som lido (${m.dur.toFixed(1)} s, o som começa em ${m.somComeca.toFixed(1)} s)`);
       }
       // a curva do abafado na intro: fechado e quente, um golpe de abertura quando
       // cada papel cai, e no mergulho abre de vez, na hora em que a música entra limpa
@@ -5457,7 +5479,7 @@
           const ini = t0 + di + i * clip;
           const g = ac.createGain(); g.connect(saida);
           const comIntro = i === 0 && di;
-          const antes = !comIntro && i > 0 ? Math.min(CRUZA, inicioTrecho(i)) : 0;
+          const antes = !comIntro && i > 0 ? Math.max(0, Math.min(CRUZA, inicioTrecho(i) - (m.somComeca || 0))) : 0;
           if (!comIntro) g.gain.setValueCurveAtTime(CURVA_ENTRA, ini - antes, Math.max(FADE_IN_MIN, antes));
           const fade = i === 2 ? FADE_OUT_FINAL : CRUZA;
           g.gain.setValueCurveAtTime(CURVA_FADE, ini + clip - fade, fade);
@@ -5707,7 +5729,7 @@
               <label class="nr-arquivo"><input type="file" accept="video/*,audio/*" data-k="som"><b>${m.somNome ? 'trocar gravação' : 'escolher gravação'}</b>
                 ${m.somNome ? `<i class="${m.audio ? 'ok' : 'aviso'}">${m.audio ? '✓' : '!'} ${esc(m.somNome)} · ${m.dur.toFixed(1)} s</i>` : '<i>nenhuma ainda</i>'}</label>
               ${m.somNome && !m.audio ? `<button type="button" class="ghost small" data-ler="${i}">ler o som tocando (${Math.ceil(m.dur)} s)</button>` : ''}</div>
-            <label class="nr-campo"><span>Corte começa em ${m.offset.toFixed(1)} s da gravação${m.dur ? ` (de ${m.dur.toFixed(1)} s)` : ''}</span>
+            <label class="nr-campo"><span>O momento: ${m.offset.toFixed(1)} s da gravação${m.dur ? ` (o som começa em ${(m.somComeca || 0).toFixed(1)} s)` : ''}</span>
               <input type="range" min="0" max="${Math.max(0, (m.dur || clipAtual()) - clipAtual()).toFixed(1)}" step="0.1" value="${m.offset}" data-k="offset"></label>
             <div class="nr-campo"><span>Capa do disco (pode ser print)</span>
               <label class="nr-arquivo"><input type="file" accept="image/*" data-k="capa"><b>${m.capa ? 'trocar capa' : 'escolher capa'}</b>
@@ -5733,7 +5755,7 @@
         if (['titulo', 'artista', 'album', 'comeca', 'duracao'].includes(k)) m[k] = el.value;
         if (['zoom', 'px', 'py', 'offset'].includes(k)) m[k] = parseFloat(el.value);
         if (k === 'zoom' || k === 'px' || k === 'py') m.borrado = null;
-        if (k === 'offset') el.closest('.nr-campo').querySelector('span').textContent = `Corte começa em ${m.offset.toFixed(1)} s da gravação (de ${m.dur.toFixed(1)} s)`;
+        if (k === 'offset') el.closest('.nr-campo').querySelector('span').textContent = `O momento: ${m.offset.toFixed(1)} s da gravação (o som começa em ${(m.somComeca || 0).toFixed(1)} s)`;
         if (!tocando) desenhar(quadroDa(+box.dataset.i), 0);
       });
       $('musicas').addEventListener('change', async (e) => {
@@ -5754,7 +5776,7 @@
       });
       $('edicao').addEventListener('input', () => { musicas.forEach((m) => { m.tag = null; }); intro = null; desenhar(repouso(), 0); });
       $('clip').addEventListener('change', () => { renderForm(); desenhar(repouso(), 0); });
-      $('intro').addEventListener('change', () => { if (!tocando) desenhar(repouso(), 0); });
+      $('intro').addEventListener('change', () => { if (musicas[0].audio) { posicionarCorte(0); renderForm(); } if (!tocando) desenhar(repouso(), 0); });
 
       renderForm();
       Promise.all(['800 60px "Bricolage Grotesque"', '400 60px Anton', '500 24px "JetBrains Mono"', '700 24px "JetBrains Mono"', 'italic 500 40px "Source Serif 4"']
