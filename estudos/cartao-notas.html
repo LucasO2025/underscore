@@ -11,7 +11,9 @@
     rel="stylesheet">
 
   <!--
-    ESTUDO, não produção. Cartão de notas do álbum (ideia 6) em dois cartões:
+    ESTUDO, não produção. Cartão de notas do álbum (ideia 6): uma capa e dois cartões.
+      0. capa: o primeiro slide e a miniatura do perfil. Só a capa do disco e a nota
+         precisam ler em miniatura; o resto é moldura.
       1. notas: nota geral gigante + nota por faixa (1 coluna até 12 faixas, 2 acima)
       2. veredito: o que funciona, onde tropeça, melhor/pior faixa e fecho
     Herda a gramática da linha principal do gerador (index.html):
@@ -235,6 +237,42 @@
     .c-ver .duo .sc { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 22px; margin-top: 8px; color: var(--accent-text); }
     .c-ver .close .line { width: 96px; height: 5px; background: var(--accent); margin-bottom: 22px; }
     .c-ver .close .q { font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-size: 40px; line-height: 1.25; }
+
+    /* ---------------- capa do post (primeiro slide e miniatura do perfil) ---------------- */
+    /* a capa do disco entra original, sem filtro. A nota cruza a barra, como no
+       cartão 1, e invade o canto de cima da capa do disco. */
+    .c-capa .art { position: absolute; left: 60px; top: 290px; width: 800px; height: 800px; z-index: 4; }
+    .c-capa .art .shadow { position: absolute; top: 14px; left: 14px; width: 100%; height: 100%; background: var(--misreg1); }
+    .c-capa .art .cover {
+      position: relative; width: 100%; height: 100%;
+      background-size: cover; background-position: center; background-color: var(--bg);
+    }
+    .c-capa .art .cover.empty {
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace; font-size: 22px; letter-spacing: .2em;
+      color: rgba(var(--fg-rgb),.4); text-transform: uppercase; border: 2px dashed rgba(var(--fg-rgb),.25);
+      background-image: linear-gradient(rgba(var(--fg-rgb),.06), rgba(var(--fg-rgb),.06));
+    }
+    .card.c-capa .big { position: absolute; top: 112px; right: 80px; z-index: 5; font-size: 440px; }
+    .c-capa .big .ghost { top: 20px; left: 20px; }
+    /* título e artista sob a capa; o título encolhe até caber (ver ajustar) */
+    .c-capa .titulo {
+      position: absolute; left: 60px; right: 60px; top: 1128px; height: 112px; z-index: 6;
+      display: flex; flex-direction: column; justify-content: flex-end; gap: 12px;
+    }
+    .c-capa .titulo .t {
+      font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 60px;
+      line-height: 1.02; letter-spacing: -.035em;
+    }
+    .c-capa .titulo .m {
+      font-family: 'JetBrains Mono', monospace; font-size: 16px; letter-spacing: .22em;
+      text-transform: uppercase; color: rgba(var(--fg-rgb),.72); white-space: nowrap;
+    }
+    .c-capa .foot-row .rot { color: var(--bars); }
+
+    /* miniatura do perfil: o grid mostra o post em 3:4, cortando ~34 px de cada lado */
+    .mini { width: calc(1012px * var(--m)); height: calc(1350px * var(--m)); overflow: hidden; --m: .16; }
+    .mini > .card { transform: scale(var(--m)) translateX(-34px); transform-origin: top left; }
   </style>
 </head>
 <body>
@@ -293,8 +331,9 @@
       <div class="group">
         <span class="lbl">Exportar (1080 × 1350)</span>
         <div class="row">
-          <button type="button" data-export="0">cartão 1</button>
-          <button type="button" data-export="1">cartão 2</button>
+          <button type="button" data-export="0">capa</button>
+          <button type="button" data-export="1">cartão 1</button>
+          <button type="button" data-export="2">cartão 2</button>
         </div>
       </div>
     </aside>
@@ -508,11 +547,13 @@
       const longo = `${d.artist} / ${d.album}`;
       return (longo.length <= 40 ? longo : `${d.artist} / ${d.year}`).toUpperCase();
     }
-    function chrome(d) {
+    // moldura comum; a capa troca a espinha por nada e o rodapé pelo nome do formato
+    function chrome(d, capa) {
+      const pe = capa ? '<span class="rot">nota faixa a faixa</span>' : `<span>${esc(rodape(d))}</span>`;
       return `
-        <div class="half"></div><div class="noise"></div><div class="bar"></div><div class="spine"></div>
+        <div class="half"></div><div class="noise"></div><div class="bar"></div>${capa ? '' : '<div class="spine"></div>'}
         <div class="top-row"><span><span class="dot"></span>underscore</span><span>${esc(d.year)}</span></div>
-        <div class="foot-row"><span>${esc(rodape(d))}</span><span class="sig">underscore</span></div>`;
+        <div class="foot-row">${pe}<span class="sig">underscore</span></div>`;
     }
     const big = (txt) => `<div class="big"><div class="ghost">${esc(txt)}</div><div class="fg">${esc(txt)}</div></div>`;
     const vlabel = (txt) => `<div class="vlabel"><div class="ghost">${esc(txt)}</div><div class="fg">${esc(txt)}</div></div>`;
@@ -546,6 +587,12 @@
         encolher(t, inicio, 18, () => t.offsetHeight + gap + m.offsetHeight > box.clientHeight);
       });
       root.querySelectorAll('.c-ver .duo .nm').forEach((nm) => encolher(nm, 40, 22, () => nm.offsetHeight > NOME_MAX));
+      root.querySelectorAll('.c-capa .titulo').forEach((box) => {
+        const t = box.querySelector('.t');
+        const m = box.querySelector('.m');
+        const gap = parseFloat(getComputedStyle(box).rowGap) || 0;
+        encolher(t, 60, 26, () => t.offsetHeight + gap + m.offsetHeight > box.clientHeight);
+      });
     }
 
     // limites de caracteres do veredito, medidos com o cartão cheio
@@ -578,6 +625,23 @@
             </div>
           </div>
         </div>`;
+    }
+
+    // capa do post: capa do disco grande, nota gigante, título e artista
+    function cardCapa(d) {
+      const o = overall(d);
+      const art = state.cover
+        ? `<div class="cover" style="background-image:url('${state.cover}')"></div>`
+        : `<div class="cover empty">capa do disco</div>`;
+      return `<div class="card c-capa${pb()}" style="${vars(0)}">
+        ${chrome(d, true)}
+        <div class="art"><div class="shadow"></div>${art}</div>
+        ${big(fmt(o.value))}
+        <div class="titulo">
+          <div class="t">${esc(d.album)}</div>
+          <div class="m">${esc(d.artist)}</div>
+        </div>
+      </div>`;
     }
 
     function cardNotas(d) {
@@ -627,11 +691,13 @@
 
     function render() {
       const d = state.data; if (!d) return;
-      const cards = [cardNotas(d), cardVeredito(d)];
-      const caps = [`cartão 1 · notas`, `cartão 2 · veredito`];
+      const cards = [cardCapa(d), cardNotas(d), cardVeredito(d)];
+      const caps = [`capa · primeiro slide`, `cartão 1 · notas`, `cartão 2 · veredito`];
       $('preview').innerHTML = cards.map((html, i) => `
         <div class="frame"><div class="cap"><span>${caps[i]}</span><span>1080 × 1350</span></div>
-        <div class="scaler">${html}</div></div>`).join('');
+        <div class="scaler">${html}</div></div>`).join('') + `
+        <div class="frame"><div class="cap"><span>miniatura no perfil · 3:4</span></div>
+        <div class="mini">${cards[0]}</div></div>`;
       ajustar($('preview'));
       document.fonts.ready.then(() => ajustar($('preview')));
       mostrarLimites(d);
@@ -715,13 +781,13 @@
       const d = state.data; if (!d) return;
       await document.fonts.ready;
       const stage = $('stage');
-      stage.innerHTML = i === 0 ? cardNotas(d) : cardVeredito(d);
+      stage.innerHTML = [cardCapa, cardNotas, cardVeredito][i](d);
       ajustar(stage);
       const canvas = await html2canvas(stage.firstElementChild, { scale: 1, backgroundColor: null, useCORS: true, logging: false });
       stage.innerHTML = '';
       const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       const a = document.createElement('a');
-      a.download = `underscore-${slug(d.artist)}-${slug(d.album)}-${i === 0 ? '1-notas' : '2-veredito'}.png`;
+      a.download = `underscore-${slug(d.artist)}-${slug(d.album)}-${['0-capa', '1-notas', '2-veredito'][i]}.png`;
       a.href = canvas.toDataURL('image/png');
       a.click();
     }
