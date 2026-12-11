@@ -64,7 +64,7 @@
   <div class="wrap">
     <div class="palco">
       <h1>underscore <span>// estudo · no repeat</span></h1>
-      <p class="note">Estudo. Grave a tela do Spotify (uma gravação por música, começando no momento que te pegou), suba aqui e gere. Mantenha a tela ligada e o Safari aberto enquanto grava.</p>
+      <p class="note">Estudo. Grave a tela do Spotify, uma gravação por música, começando um pouco antes do momento que te pegou. A 1ª precisa de uns 7 s antes do momento: ela toca abafada por baixo da intro. Suba aqui e gere. Mantenha a tela ligada e o Safari aberto enquanto grava.</p>
       <canvas id="tela" width="1080" height="1920"></canvas>
       <div class="acoes">
         <button type="button" id="previa">ouvir prévia</button>
@@ -281,10 +281,10 @@
        se o Safari não decodificou o arquivo, uma onda inventada, fixa por música
        ========================================================= */
     const BARRAS = 60;
-    // onde o trecho começa na gravação. Na 1ª música com intro, a subida usa os
-    // segundos de antes do trecho; se a gravação não tiver esse respiro, o trecho anda
-    const SUBIDA = 2.6; // da 1ª chamada até o fim da intro
-    const inicioTrecho = (i) => (i === 0 && duracaoIntro() ? Math.max(musicas[0].offset, SUBIDA) : musicas[i].offset);
+    // onde o trecho começa na gravação. Com intro, a 1ª música toca abafada por
+    // baixo dela inteira, com os segundos de antes do momento escolhido; se a
+    // gravação não tiver esse respiro, o trecho anda para frente
+    const inicioTrecho = (i) => (i === 0 && duracaoIntro() ? Math.max(musicas[0].offset, INTRO) : musicas[i].offset);
     function picos(i, clip) {
       const m = musicas[i], off = inicioTrecho(i);
       const chave = `${off}|${clip}|${!!m.audio}`;
@@ -387,9 +387,10 @@
        INTRO: a capa de revista (6,2 s)
        Referências: o "Vogue challenge" (capa de revista com nome no topo e
        chamadas), as capas animadas de revista, a colagem em papel recortado e o
-       camp do ballroom: tudo no onze. Cada coisa cai com um tranco, a tela
-       treme e uma batida marca o golpe; cada capa inunda o fundo com a sua cor
-       e solta um golpe do próprio som. Depois que caem, as capas não param:
+       camp do ballroom: tudo no onze. Cada coisa cai com um tranco e a tela
+       treme; cada capa inunda o fundo com a sua cor. O som é só a 1ª música,
+       abafada como se viesse do outro lado da parede; ela abre por um instante
+       a cada golpe e abre de vez no mergulho. Depois que caem, as capas não param:
        balançam como foto pendurada, cada uma no seu ritmo, virando de leve
        (um brilho corre pela superfície quando viram). No fim a câmera
        mergulha na capa da 1ª música até ela encher a tela, e é dali que o
@@ -529,78 +530,46 @@
       } catch (e) {
         const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(file);
         await new Promise((ok, erro) => { v.onloadedmetadata = ok; v.onerror = () => erro(new Error('não consegui ler o som desse arquivo')); });
-        ac.createMediaElementSource(v).connect(mestre);
-        m.video = v; m.dur = v.duration;
+        const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 20000; f.Q.value = 0.8;
+        ac.createMediaElementSource(v).connect(f); f.connect(mestre);
+        m.video = v; m.filtro = f; m.dur = v.duration;
       }
       m.offset = Math.min(m.offset, Math.max(0, m.dur - clipAtual()));
       renderForm(); msg(`música ${i + 1}: som carregado (${m.dur.toFixed(1)} s)${m.audio ? '' : ' · waveform aproximada'}`);
     }
-    // sons da intro: fita rasgando, papel assentando e teclas, feitos de ruído recortado
-    let ruido = null;
-    function ruidoBuf() { if (ruido) return ruido; const n = actx.sampleRate * 2; ruido = actx.createBuffer(1, n, actx.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return ruido; }
-    // fita rasgando: estalos curtos e irregulares (a cola soltando) sobre um chiado baixo
-    function fitaBuf(chave, dur) {
-      const sr = actx.sampleRate, n = Math.floor(sr * dur), b = actx.createBuffer(1, n, sr), d = b.getChannelData(0), r = semente('fita' + chave);
-      const env = (x) => Math.min(1, x / 0.025) * Math.min(1, (dur - x) / 0.07);
-      for (let x = 0; x < dur;) {
-        const i0 = Math.floor(x * sr), len = Math.floor(sr * (0.0003 + r() * 0.0011)), amp = (0.2 + r() * 0.8) * env(x);
-        for (let k = 0; k < len && i0 + k < n; k++) d[i0 + k] += (r() * 2 - 1) * amp * Math.exp(-k / (len * 0.35));
-        x += 0.0009 + r() * r() * 0.0055;
-      }
-      for (let i = 0; i < n; i++) d[i] += (r() * 2 - 1) * 0.07 * env(i / sr);
-      return b;
-    }
-    function fita(quando, forca, chave, dur = 0.22) {
-      const s = actx.createBufferSource(), hp = actx.createBiquadFilter(), pk = actx.createBiquadFilter(), g = actx.createGain();
-      s.buffer = fitaBuf(chave, dur); s.playbackRate.value = 0.88 + semente('v' + chave)() * 0.28;
-      hp.type = 'highpass'; hp.frequency.value = 650; pk.type = 'peaking'; pk.frequency.value = 2400; pk.gain.value = 5; pk.Q.value = 0.9;
-      g.gain.value = 0.6 * forca; s.connect(hp); hp.connect(pk); pk.connect(g); g.connect(mestre); s.start(quando);
-    }
-    // o papel assentando: um toque curto e abafado
-    function tapa(quando, forca, chave) {
-      const s = actx.createBufferSource(), lp = actx.createBiquadFilter(), g = actx.createGain(); s.buffer = ruidoBuf();
-      lp.type = 'lowpass'; lp.frequency.value = 1000; lp.Q.value = 0.7;
-      g.gain.setValueAtTime(0.0001, quando); g.gain.exponentialRampToValueAtTime(0.6 * forca, quando + 0.004); g.gain.exponentialRampToValueAtTime(0.001, quando + 0.085);
-      s.connect(lp); lp.connect(g); g.connect(mestre); s.start(quando, semente('t' + chave)() * 1.5, 0.1);
+    // a curva do abafado na intro: fechado e quente, um golpe de abertura quando
+    // cada papel cai, e no mergulho abre de vez, na hora em que a música entra limpa
+    const ABAFADO = (t) => 300 + 450 * Math.min(1, t / MERGULHO);
+    function curvaAbafado(f, t0) {
+      const q = f.frequency; q.cancelScheduledValues(0); q.setValueAtTime(ABAFADO(0), t0);
+      FORTES.map((k) => GOLPES[k]).sort((a, b) => a - b).forEach((g) => {
+        q.setValueAtTime(ABAFADO(g), t0 + g); q.linearRampToValueAtTime(1800, t0 + g + 0.02); q.exponentialRampToValueAtTime(ABAFADO(g + 0.2), t0 + g + 0.2);
+      });
+      q.setValueAtTime(ABAFADO(MERGULHO), t0 + MERGULHO); q.exponentialRampToValueAtTime(20000, t0 + INTRO);
     }
     // agenda intro e os três trechos a partir de t0 (tempo do AudioContext)
     function agendar(t0) {
       const clip = clipAtual(), di = duracaoIntro(), fontes = [];
-      if (di) {
-        // cada papel é arrancado da fita e assenta; as chamadas de texto só assentam
-        FORTES.forEach((k) => { fita(t0 + GOLPES[k] - 0.2, 1, k); tapa(t0 + GOLPES[k], 1, k); });
-        fita(t0 + GOLPES.l2 - 0.14, 0.6, 'l2', 0.14); ['l1', 'l2', 'l3'].forEach((k) => tapa(t0 + GOLPES[k], 0.5, k));
-        // máquina de escrever: só algumas teclas, no ritmo da digitação
-        [0, 3, 7, 12, 15, 19].forEach((idx, k) => { const q = t0 + GOLPES.apresenta + idx * LETRA + (k % 2) * 0.012;
-          const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); s.buffer = ruidoBuf(); f.type = 'bandpass'; f.frequency.value = 2600 + (k % 3) * 500; f.Q.value = 1.6;
-          g.gain.setValueAtTime(0.55, q); g.gain.exponentialRampToValueAtTime(0.001, q + 0.03); s.connect(f); f.connect(g); g.connect(mestre); s.start(q, semente('tecla' + k)() * 1.5, 0.04);
-          const o = actx.createBufferSource(), lp = actx.createBiquadFilter(), go = actx.createGain(); o.buffer = ruidoBuf(); lp.type = 'lowpass'; lp.frequency.value = 380;
-          go.gain.setValueAtTime(0.4, q); go.gain.exponentialRampToValueAtTime(0.001, q + 0.045); o.connect(lp); lp.connect(go); go.connect(mestre); o.start(q, semente('baque' + k)() * 1.5, 0.05); });
-        // trailer: quando cada capa cai, um golpe daquela música
-        ORDEM.forEach((i, lugar) => { const m = musicas[i]; if (!m.audio) return; const q = t0 + GOLPES['c' + lugar];
-          const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = m.audio; s.connect(g); g.connect(mestre);
-          g.gain.setValueAtTime(0, q); g.gain.linearRampToValueAtTime(0.9, q + 0.02); g.gain.setValueAtTime(0.9, q + 0.5); g.gain.linearRampToValueAtTime(0, q + 0.6);
-          s.start(q, Math.min(inicioTrecho(i) + clip * 0.45, Math.max(0, m.dur - 0.7)), 0.6); fontes.push(s); });
-        // a 1ª música chega abafada, como do outro lado da parede, e abre no mergulho
-        const m0 = musicas[0];
-        if (m0.audio) { const q = t0 + INTRO - SUBIDA;
-          const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); s.buffer = m0.audio;
-          f.type = 'lowpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(220, q); f.frequency.exponentialRampToValueAtTime(16000, t0 + INTRO);
-          g.gain.setValueAtTime(0, q); g.gain.linearRampToValueAtTime(0.55, q + 0.25); g.gain.linearRampToValueAtTime(1, t0 + INTRO - 0.03); g.gain.linearRampToValueAtTime(0, t0 + INTRO);
-          s.connect(f); f.connect(g); g.connect(mestre); s.start(q, inicioTrecho(0) - SUBIDA, SUBIDA); fontes.push(s); }
-      }
       musicas.forEach((m, i) => {
         const ini = t0 + di + i * clip;
         const g = actx.createGain(); g.connect(mestre);
-        g.gain.setValueAtTime(0, ini); g.gain.linearRampToValueAtTime(1, ini + 0.03);
-        g.gain.setValueAtTime(1, ini + clip - 0.4); g.gain.linearRampToValueAtTime(0, ini + clip);
+        g.gain.setValueAtTime(1, ini); g.gain.setValueAtTime(1, ini + clip - 0.4); g.gain.linearRampToValueAtTime(0, ini + clip);
+        const comIntro = i === 0 && di;
         if (m.audio) {
-          const s = actx.createBufferSource(); s.buffer = m.audio; s.connect(g);
-          s.start(ini, inicioTrecho(i), clip); fontes.push(s);
+          const s = actx.createBufferSource(); s.buffer = m.audio; fontes.push(s);
+          if (comIntro) {
+            // uma fonte só, da intro até o fim do trecho: abafada e depois limpa, sem emenda
+            const f = actx.createBiquadFilter(), gi = actx.createGain(); f.type = 'lowpass'; f.Q.value = 0.8; curvaAbafado(f, t0);
+            gi.gain.setValueAtTime(0, t0); gi.gain.linearRampToValueAtTime(1, t0 + 0.12);
+            s.connect(f); f.connect(gi); gi.connect(g);
+            s.start(t0, inicioTrecho(0) - di, di + clip);
+          } else { s.connect(g); s.start(ini, inicioTrecho(i), clip); }
         } else if (m.video) {
-          const v = m.video; v.currentTime = inicioTrecho(i);
-          const espera = Math.max(0, (ini - actx.currentTime) * 1000);
-          fontes.push({ stop: () => v.pause(), _t: setTimeout(() => v.play(), espera), _p: setTimeout(() => v.pause(), espera + clip * 1000) });
+          const v = m.video, comeco = comIntro ? t0 : ini;
+          v.currentTime = comIntro ? inicioTrecho(0) - di : inicioTrecho(i);
+          if (m.filtro) { if (comIntro) curvaAbafado(m.filtro, t0); else { m.filtro.frequency.cancelScheduledValues(0); m.filtro.frequency.setValueAtTime(20000, actx.currentTime); } }
+          const espera = Math.max(0, (comeco - actx.currentTime) * 1000), dura = (comIntro ? di + clip : clip) * 1000;
+          fontes.push({ stop: () => v.pause(), _t: setTimeout(() => v.play(), espera), _p: setTimeout(() => v.pause(), espera + dura) });
         }
       });
       return fontes;
