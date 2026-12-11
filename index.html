@@ -1823,6 +1823,23 @@
     .nt-vlabel .nt-fg { position: relative; z-index: 2; color: var(--nt-fg); }
     .nt-vlabel .nt-ghost { position: absolute; top: -2px; left: 2px; z-index: 1; color: var(--nt-m2); }
 
+    /* capa do post (primeiro slide e miniatura do perfil), estudo aprovado:
+       tag "álbum review" em colagem no topo, capa do disco centrada e
+       inteira, e embaixo traço, título, artista e a nota menor. Sem a barra:
+       a capa usa a gramática da capa dos posts de música (traço sobre o texto). */
+    .nt-capa .nt-rasgado { position: absolute; z-index: 7; }
+    .nt-capa .nt-top { top: 68px; }
+    .nt-capa .nt-art { position: absolute; left: 150px; top: 150px; width: 780px; height: 780px; z-index: 4; }
+    .nt-capa .nt-art .nt-shadow { top: 14px; left: 14px; }
+    .nt-capa .nt-base { position: absolute; left: 150px; right: 74px; top: 966px; height: 220px; z-index: 6; display: flex; align-items: flex-end; gap: 40px; }
+    .nt-capa .nt-titulo { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; }
+    .nt-capa .nt-traco { width: 56px; height: 5px; background: var(--nt-bars); flex: none; margin-bottom: 10px; }
+    .nt-capa .nt-titulo .nt-t { font-size: 60px; text-wrap: balance; }
+    .nt-capa .nt-titulo .nt-m { font-size: 16px; letter-spacing: .22em; }
+    .nt-capa .nt-base .nt-big { flex: none; font-size: 230px; }
+    .nt-capa .nt-big .nt-ghost { top: 10px; left: 10px; }
+    .nt-capa .nt-foot .nt-rot { color: var(--nt-bars); }
+
     /* topo (os dois cartões): capa original à esquerda; nota, álbum e artista
        presos à margem direita. O cartão 2 repete o topo em tamanho menor. */
     .nt-notas { --nt-head-h: 380px; --nt-num: 260px; --nt-list-top: 540px; }
@@ -2046,6 +2063,27 @@
           </select>
           <p class="hint" style="margin-top:8px;">a capa entra original. a cor dominante é a 1ª da desregistragem; os detalhes usam a cor das barras. a sombra do "veredito" é calculada, a não ser que você mude a 2ª cor à mão.</p>
         </div>
+
+        <div class="control-group" data-so="album">
+          <label>Tag da capa do post</label>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <select id="notas-forma">
+              <option value="auto">forma automática</option>
+              <option value="pedacos">dois pedaços</option>
+              <option value="faixa">faixa</option>
+              <option value="letras">letra a letra</option>
+              <option value="circulo">círculo</option>
+              <option value="ingresso">ingresso</option>
+            </select>
+            <select id="notas-tag-cor">
+              <option value="detalhes">papel na cor dos detalhes</option>
+              <option value="capa">papel na cor da capa</option>
+              <option value="kraft">papel kraft</option>
+            </select>
+            <button class="ghost small" id="notas-rasgo" type="button">outro rasgo</button>
+          </div>
+          <p class="hint" style="margin-top:8px;">o rasgo sai do nome do disco: o mesmo disco sai sempre igual. a forma automática também é sorteada pelo nome. capa p&amp;b usa papel jornal, salvo no kraft.</p>
+        </div>
       </div>
 
     </section>
@@ -2186,6 +2224,9 @@
       aba: 'musica',
       // Cartão de notas: 'auto' | 'cor' | 'pb' e a fração de pixels coloridos da capa.
       notasModo: 'auto',
+      notasForma: 'auto',          // forma da tag da capa do post (auto = sorteada pelo nome do disco)
+      notasTagCor: 'detalhes',     // papel da tag: detalhes | capa | kraft
+      notasRasgo: 0,               // "outro rasgo" soma 1 e troca a semente
       misreg2Manual: false,       // 2ª cor da desregistragem escolhida à mão (o cartão de notas respeita)
       coverColorida: 1,
     };
@@ -3154,6 +3195,187 @@
       </div>`;
     }
 
+    /* tag em colagem da capa do post: pedaços de papel rasgado, como o selo
+       do perfil. O html2canvas não faz clip-path nem filtro, então cada pedaço
+       é desenhado num canvas (borda ondulada com franja clara, textura, vinco,
+       tinta gasta e sombra) e entra como imagem.
+         - rasgo: a semente sai de artista + álbum (+ "outro rasgo"), então o
+           mesmo disco sai sempre igual, na prévia e no export;
+         - forma: dois pedaços, faixa, letra a letra, círculo ou ingresso;
+           "automática" sorteia pelo nome do disco;
+         - papel: cor dos detalhes (padrão), cor da capa ou kraft; capa p&b
+           usa papel jornal, salvo no kraft. */
+    const NT_RASGADOS = {};
+    let ntFontesTag = false, ntFontesPedido = false;
+    const NT_FONTES_TAG = {
+      bricolage: (t) => `800 ${t}px "Bricolage Grotesque"`,
+      anton: (t) => `400 ${t}px Anton`,
+      mono: (t) => `700 ${t}px "JetBrains Mono"`,
+      serif: (t) => `700 ${t}px "Source Serif 4"`,
+      sans: (t) => `700 ${t}px "DM Sans"`,
+    };
+    // o canvas só usa a fonte web já carregada: pede todas antes de desenhar pra valer
+    function ntCarregarFontesTag() {
+      if (ntFontesPedido) return;
+      ntFontesPedido = true;
+      Promise.all(Object.values(NT_FONTES_TAG).map((f) => document.fonts.load(f(60), 'ÁLBUM REVIEW 0123456789')))
+        .catch(() => {})
+        .then(() => { ntFontesTag = true; if (state.linha === 'notas' && state.data) renderNotas(); });
+    }
+    function ntSemente(str) {
+      let h = 2166136261;
+      for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+      return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; };
+    }
+    function ntCorTag() {
+      if (state.notasTagCor === 'kraft') return { papel: '#d5bf98', franja: '#efe4cc', tinta: '#16130f' };
+      if (ntEhPb()) return { papel: '#e9e4d9', franja: '#ffffff', tinta: '#0d0c0b' };
+      const p = ntPaleta(0);
+      const { h } = hexToHsl(state.notasTagCor === 'capa' ? p.accent : p.bars);
+      return { papel: hslToHex(h, 48, 72), franja: hslToHex(h, 40, 91), tinta: hslToHex(hexToHsl(p.accent).h, 32, 8) };
+    }
+    // um pedaço de papel com texto. o: { linhas, fonte, tam, rot, forma: ret|circ|ingresso, cor, chave, canhoto }
+    function ntPapel(o) {
+      const chave = JSON.stringify([o.linhas, o.fonte, o.tam, o.rot, o.forma, o.cor, o.chave, o.canhoto || '', ntFontesTag]);
+      if (NT_RASGADOS[chave]) return NT_RASGADOS[chave];
+      const rnd = ntSemente(chave.replace(/,true\]$|,false\]$/, ''));
+      const font = NT_FONTES_TAG[o.fonte](o.tam);
+      const m = document.createElement('canvas').getContext('2d');
+      m.font = font;
+      const meds = o.linhas.map((l) => m.measureText(l));
+      const asc = Math.max(...meds.map((x) => x.actualBoundingBoxAscent));
+      const desc = Math.max(...meds.map((x) => x.actualBoundingBoxDescent));
+      const lh = (asc + desc) * 1.14;
+      const tw = Math.max(...meds.map((x) => x.width));
+      const th = (asc + desc) + lh * (o.linhas.length - 1);
+      let w, h;
+      if (o.forma === 'circ') { w = h = Math.hypot(tw, th) + o.tam * 0.3; }
+      else if (o.forma === 'ingresso') { w = tw + o.tam * 1.9; h = th + o.tam * 0.62; }
+      else { w = tw + o.tam * 0.52; h = th + o.tam * 0.4; }
+      w = Math.ceil(w); h = Math.ceil(h);
+      const a = o.rot * Math.PI / 180, margem = 30;
+      const W = Math.ceil(Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a))) + margem * 2;
+      const H = Math.ceil(Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a))) + margem * 2;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      g.translate(W / 2, H / 2); g.rotate(a); g.translate(-w / 2, -h / 2);
+      // perímetro: pontos a cada ~3 px, com a normal pra fora
+      const base = [];
+      if (o.forma === 'circ') {
+        const r = w / 2, n = Math.round((Math.PI * w) / 3);
+        for (let i = 0; i < n; i++) { const t = (i / n) * Math.PI * 2; base.push([r + r * Math.cos(t), r + r * Math.sin(t), Math.cos(t), Math.sin(t)]); }
+      } else {
+        // ingresso: recorte em meia-lua no meio de cada lateral
+        const R = o.forma === 'ingresso' ? h * 0.17 : 0;
+        const lado = (x0, y0, x1, y1, nx, ny) => {
+          const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 3));
+          for (let i = 0; i < n; i++) {
+            const t = i / n; let x = x0 + (x1 - x0) * t; const y = y0 + (y1 - y0) * t;
+            if (R && nx !== 0 && Math.abs(y - h / 2) < R) x -= nx * Math.sqrt(R * R - (y - h / 2) ** 2);
+            base.push([x, y, nx, ny]);
+          }
+        };
+        lado(0, 0, w, 0, 0, -1); lado(w, 0, w, h, 1, 0); lado(w, h, 0, h, 0, 1); lado(0, h, 0, 0, -1, 0);
+      }
+      // ondulação larga + tremor fino; franja clara de largura variável entre o contorno de fora e o de dentro
+      const N = base.length;
+      const suave = (k) => { const v = Array.from({ length: k }, () => rnd() * 2 - 1);
+        return (i) => { const x = (i / N) * k, j = Math.floor(x) % k, f = (1 - Math.cos((x - Math.floor(x)) * Math.PI)) / 2; return v[j] * (1 - f) + v[(j + 1) % k] * f; }; };
+      const onda = suave(Math.max(3, Math.round(N / 10))), fr = suave(Math.max(3, Math.round(N / 6)));
+      const rasga = o.forma !== 'ingresso'; // o ingresso é cortado, não rasgado
+      const fora = [], dentro = [];
+      base.forEach(([x, y, nx, ny], i) => {
+        const ov = rasga ? onda(i) * 4.5 : onda(i) * 0.5;
+        const ext = ov + (rasga ? 1.2 + (rnd() - 0.5) * 2.2 : 0.6);
+        const int = ov - (rasga ? 2.2 + fr(i) * 2 + rnd() * 1.4 : 0.9);
+        fora.push([x + nx * ext, y + ny * ext]);
+        dentro.push([x + nx * int, y + ny * int]);
+      });
+      const tracar = (pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
+      g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 16; g.shadowOffsetX = 5; g.shadowOffsetY = 8;
+      tracar(fora); g.fillStyle = o.cor.franja; g.fill(); g.restore();
+      tracar(dentro); g.fillStyle = o.cor.papel; g.fill();
+      g.save(); tracar(dentro); g.clip();
+      for (let i = 0; i < (w * h) / 30; i++) { // textura
+        g.fillStyle = rnd() < 0.55 ? `rgba(60,45,25,${0.05 + rnd() * 0.09})` : `rgba(255,250,240,${0.07 + rnd() * 0.12})`;
+        g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2.5, 1 + rnd() * 2.5);
+      }
+      g.strokeStyle = 'rgba(255,250,238,.33)'; g.lineWidth = 1.5; // um vinco, como o do selo
+      g.beginPath(); g.moveTo(0, h * (0.3 + rnd() * 0.4)); g.lineTo(w, h * (0.3 + rnd() * 0.4)); g.stroke();
+      const corpo = o.forma === 'ingresso' ? w - o.tam * 1.05 : w;
+      if (o.forma === 'ingresso') { // picote
+        g.fillStyle = o.cor.franja;
+        for (let y = 8; y < h - 6; y += 13) { g.beginPath(); g.arc(corpo, y, 2.6, 0, Math.PI * 2); g.fill(); }
+      }
+      // tinta gasta: pintas tiradas da letra
+      const tinta = document.createElement('canvas'); tinta.width = w; tinta.height = h;
+      const t = tinta.getContext('2d'); t.fillStyle = o.cor.tinta; t.font = font;
+      const topo = (h - th) / 2 + asc;
+      o.linhas.forEach((l, k) => t.fillText(l, (corpo - meds[k].width) / 2, topo + k * lh));
+      if (o.canhoto) { // ingresso: o ano no canhoto
+        t.save(); t.font = NT_FONTES_TAG.mono(Math.round(o.tam * 0.34));
+        t.translate((corpo + w) / 2 + o.tam * 0.12, h / 2); t.rotate(-Math.PI / 2);
+        t.textAlign = 'center'; t.fillText(o.canhoto, 0, 0); t.restore();
+      }
+      t.globalCompositeOperation = 'destination-out';
+      for (let i = 0; i < (w * h) / 22; i++) {
+        t.fillStyle = `rgba(0,0,0,${0.2 + rnd() * 0.6})`;
+        t.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 1.6, 1 + rnd() * 1.6);
+      }
+      g.drawImage(tinta, 0, 0);
+      g.restore();
+      return (NT_RASGADOS[chave] = { src: c.toDataURL('image/png'), W, H, w, h });
+    }
+    const NT_FORMAS = ['pedacos', 'faixa', 'letras', 'circulo', 'ingresso'];
+    function ntTagColagem(d) {
+      const chave = `${d.artist}|${d.album}|${state.notasRasgo}`;
+      const forma = state.notasForma === 'auto'
+        ? NT_FORMAS[Math.floor(ntSemente(`${d.artist}|${d.album}`)() * NT_FORMAS.length)]
+        : state.notasForma;
+      const cor = ntCorTag();
+      const x0 = 72, y0 = 40;
+      const pe = (p, x, y) => `<img class="nt-rasgado" alt="" src="${p.src}" style="left:${Math.round(x + p.w / 2 - p.W / 2)}px;top:${Math.round(y + p.h / 2 - p.H / 2)}px;width:${p.W}px;height:${p.H}px">`;
+      if (forma === 'faixa') return pe(ntPapel({ linhas: ['ÁLBUM REVIEW'], fonte: 'anton', tam: 88, rot: -2.5, forma: 'ret', cor, chave }), x0, y0 + 10);
+      if (forma === 'circulo') return pe(ntPapel({ linhas: ['ÁLBUM', 'REVIEW'], fonte: 'anton', tam: 70, rot: -8, forma: 'circ', cor, chave }), x0 - 8, y0 - 14);
+      if (forma === 'ingresso') return pe(ntPapel({ linhas: ['ÁLBUM REVIEW'], fonte: 'bricolage', tam: 60, rot: -3, forma: 'ingresso', cor, chave, canhoto: String(d.year) }), x0, y0 + 6);
+      if (forma === 'letras') {
+        // carta de resgate: cada letra no seu pedaço, com fonte, tamanho, ângulo e papel próprios
+        const rnd = ntSemente(chave + 'letras');
+        const fontes = ['bricolage', 'anton', 'serif', 'mono', 'sans'];
+        const inv = { papel: cor.tinta, franja: cor.franja, tinta: cor.franja };
+        let html = '';
+        ['ÁLBUM', 'REVIEW'].forEach((palavra, linha) => {
+          let x = x0 + linha * 46; const y = y0 + linha * 92;
+          [...palavra].forEach((ch, k) => {
+            const p = ntPapel({ linhas: [ch], fonte: fontes[Math.floor(rnd() * fontes.length)], tam: Math.round(58 + rnd() * 22),
+              rot: Math.round((rnd() - 0.5) * 14), forma: 'ret', cor: rnd() < 0.22 ? inv : cor, chave: chave + linha + k });
+            html += pe(p, x, y + (rnd() - 0.5) * 16);
+            x += p.w - 4;
+          });
+        });
+        return html;
+      }
+      const a = ntPapel({ linhas: ['ÁLBUM'], fonte: 'bricolage', tam: 80, rot: -3, forma: 'ret', cor, chave });
+      const r = ntPapel({ linhas: ['REVIEW'], fonte: 'anton', tam: 92, rot: 2.5, forma: 'ret', cor, chave: chave + 'r' });
+      return pe(a, x0, y0) + pe(r, x0 + a.w - 16, y0 + 26);
+    }
+
+    // capa do post: tag, capa do disco, título, artista e a nota
+    function ntCardCapa(d) {
+      const o = ntOverall(d);
+      return `<div class="nt-card nt-capa${ntEhPb() ? ' nt-pb' : ''}" style="${ntVars(0)}">
+        <div class="nt-half"></div><div class="nt-noise"></div>
+        ${ntTagColagem(d)}
+        <div class="nt-top"><span></span><span>${escapeHtml(String(d.year))}</span></div>
+        <div class="nt-art"><div class="nt-shadow"></div><div class="nt-cover" style="background-image:url('${state.coverDataUrl}')"></div></div>
+        <div class="nt-base">
+          <div class="nt-titulo"><div class="nt-traco"></div><div class="nt-t">${escapeHtml(d.album)}</div><div class="nt-m">${escapeHtml(d.artist)}</div></div>
+          ${ntBig(ntFmt(o.value))}
+        </div>
+        <div class="nt-foot"><span class="nt-rot">nota faixa a faixa</span><span class="nt-sig">underscore</span></div>
+      </div>`;
+    }
+
     function ntCardNotas(d) {
       const max = Math.max(...d.tracks.map((t) => t.score));
       const n = d.tracks.length;
@@ -3211,6 +3433,13 @@
         ntEncolher(t, inicio, 18, () => t.offsetHeight + gap + m.offsetHeight > box.clientHeight);
       });
       root.querySelectorAll('.nt-duo .nt-nm').forEach((nm) => ntEncolher(nm, 40, 22, () => nm.offsetHeight > NT_NOME_MAX));
+      // capa do post: o título encolhe até traço + título + artista caberem
+      root.querySelectorAll('.nt-capa .nt-titulo').forEach((box) => {
+        const t = box.querySelector('.nt-t'), m = box.querySelector('.nt-m'), tr = box.querySelector('.nt-traco');
+        const gap = parseFloat(getComputedStyle(box).rowGap) || 0;
+        const extra = tr.offsetHeight + 10 + gap;
+        ntEncolher(t, 60, 24, () => extra + t.offsetHeight + gap + m.offsetHeight > box.clientHeight);
+      });
     }
 
     function ntValidar(d) {
@@ -3234,8 +3463,9 @@
       const d = state.data;
       const err = ntValidar(d);
       if (err) { showMsg(err, 'error'); return; }
-      const cards = [ntCardNotas(d), ntCardVeredito(d)];
-      const nomes = ['notas', 'veredito'];
+      ntCarregarFontesTag();
+      const cards = [ntCardCapa(d), ntCardNotas(d), ntCardVeredito(d)];
+      const nomes = ['capa', 'notas', 'veredito'];
       els.renderStage.setAttribute('data-linha', 'notas');
       els.slidesContainer.setAttribute('data-linha', 'notas');
       els.renderStage.innerHTML = cards.map((html, i) =>
@@ -3263,7 +3493,7 @@
     }
 
     // quantos slides/cartões a linha atual exporta
-    function slideCount() { return state.linha === 'notas' ? 2 : 5; }
+    function slideCount() { return state.linha === 'notas' ? 3 : 5; }
 
     function renderAll() {
       clearPendingShares();
@@ -4611,6 +4841,18 @@
       }
     });
 
+    document.getElementById('notas-forma').addEventListener('change', (e) => {
+      state.notasForma = e.target.value;
+      if (state.data && state.linha === 'notas') renderAll();
+    });
+    document.getElementById('notas-tag-cor').addEventListener('change', (e) => {
+      state.notasTagCor = e.target.value;
+      if (state.data && state.linha === 'notas') renderAll();
+    });
+    document.getElementById('notas-rasgo').addEventListener('click', () => {
+      state.notasRasgo++;
+      if (state.data && state.linha === 'notas') renderAll();
+    });
     document.getElementById('notas-modo').addEventListener('change', (e) => {
       state.notasModo = e.target.value;
       if (state.data && state.linha === 'notas') renderAll();
