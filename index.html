@@ -4928,6 +4928,8 @@
     pingBackend();
   </script>
 
+  <!-- mp4-muxer 5.2.2 (MIT, Vanilagy): junta imagem e som num MP4. Cópia local em vendor/ -->
+  <script src="vendor/mp4-muxer.js"></script>
   <script>
     /* =========================================================
        ABA "NO REPEAT": três músicas que ouvi pela 1ª vez na semana, num vídeo
@@ -5395,24 +5397,25 @@
         });
         q.setValueAtTime(ABAFADO(MERGULHO), t0 + MERGULHO); q.exponentialRampToValueAtTime(20000, t0 + INTRO);
       }
-      // agenda intro e os três trechos a partir de t0 (tempo do AudioContext)
-      function agendar(t0) {
+      // agenda intro e os três trechos a partir de t0, no contexto de áudio ac, saindo em saida.
+      // Serve à prévia (tocando) e à mixagem do vídeo (OfflineAudioContext, sem tocar)
+      function agendar(ac, saida, t0) {
         const clip = clipAtual(), di = duracaoIntro(), fontes = [];
         musicas.forEach((m, i) => {
           const ini = t0 + di + i * clip;
-          const g = actx.createGain(); g.connect(mestre);
+          const g = ac.createGain(); g.connect(saida);
           g.gain.setValueAtTime(1, ini); g.gain.setValueAtTime(1, ini + clip - 0.4); g.gain.linearRampToValueAtTime(0, ini + clip);
           const comIntro = i === 0 && di;
           if (m.audio) {
-            const s = actx.createBufferSource(); s.buffer = m.audio; fontes.push(s);
+            const s = ac.createBufferSource(); s.buffer = m.audio; fontes.push(s);
             if (comIntro) {
               // uma fonte só, da intro até o fim do trecho: abafada e depois limpa, sem emenda
-              const f = actx.createBiquadFilter(), gi = actx.createGain(); f.type = 'lowpass'; f.Q.value = 0.8; curvaAbafado(f, t0);
+              const f = ac.createBiquadFilter(), gi = ac.createGain(); f.type = 'lowpass'; f.Q.value = 0.8; curvaAbafado(f, t0);
               gi.gain.setValueAtTime(0, t0); gi.gain.linearRampToValueAtTime(1, t0 + 0.12);
               s.connect(f); f.connect(gi); gi.connect(g);
               s.start(t0, inicioTrecho(0) - di, di + clip);
             } else { s.connect(g); s.start(ini, inicioTrecho(i), clip); }
-          } else if (m.video) {
+          } else if (m.video && ac === actx) { // plano B só na prévia: o elemento não entra na mixagem
             const v = m.video, comeco = comIntro ? t0 : ini;
             v.currentTime = comIntro ? inicioTrecho(0) - di : inicioTrecho(i);
             if (m.filtro) { if (comIntro) curvaAbafado(m.filtro, t0); else { m.filtro.frequency.cancelScheduledValues(0); m.filtro.frequency.setValueAtTime(20000, actx.currentTime); } }
@@ -5449,10 +5452,10 @@
           rec = new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 192_000 });
           rec.ondataavailable = (e) => { if (e.data && e.data.size) partes.push(e.data); };
           rec.onstop = () => finalizar(new Blob(partes, { type: tipo.split(';')[0] }));
-          rec.start(500);
+          rec.start(); // sem fatias: um MP4 de um bloco só
           $('salvar').disabled = true;
         }
-        const fontes = agendar(t0);
+        const fontes = agendar(actx, mestre, t0);
         tocando = { fontes, rec, raf: 0 };
         $('previa').textContent = 'parar'; $('gerar').disabled = !gravar;
         if (gravar) $('gerar').textContent = 'gravando…';
@@ -5475,11 +5478,102 @@
         desenhar(repouso(), 0);
       }
       let arquivoFinal = null;
-      function finalizar(blob) {
+      function finalizar(blob, aviso) {
         const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
         arquivoFinal = new File([blob], `underscore-no-repeat-${String(edicaoAtual()).padStart(2, '0')}.${ext}`, { type: blob.type });
         $('salvar').disabled = false;
-        msg(`vídeo pronto (${(blob.size / 1e6).toFixed(1)} MB, ${ext}). toque em "salvar vídeo".`);
+        msg(`vídeo pronto (${(blob.size / 1e6).toFixed(1)} MB, ${ext}). toque em "salvar vídeo".${aviso ? ' ' + aviso : ''}`);
+      }
+
+      /* =========================================================
+         GERAR O VÍDEO: quadro a quadro, sem tempo real
+         A gravação em tempo real (MediaRecorder) pulava quadros quando o
+         celular não dava conta e saía em fragmentos; o TikTok, ao reprocessar,
+         transformava isso em travadas e cortes no som. Aqui o som é mixado sem
+         tocar (OfflineAudioContext), cada quadro é desenhado no seu tempo
+         exato, 30 por segundo, e codificado em H.264 pelo WebCodecs do
+         navegador; o mp4-muxer (vendor/) junta tudo num MP4 de um bloco só.
+         A velocidade do aparelho muda só o tempo de espera, nunca o vídeo.
+         ========================================================= */
+      const FPS = 30, SR = 48000;
+      let gerando = false;
+      async function escolherCodecs() {
+        if (!('VideoEncoder' in window) || !('AudioEncoder' in window) || !window.Mp4Muxer) return null;
+        let video = null, audio = null;
+        for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42002a']) {
+          const cfg = { codec, width: W, height: H, bitrate: 8_000_000, framerate: FPS, avc: { format: 'avc' } };
+          try { if ((await VideoEncoder.isConfigSupported(cfg)).supported) { video = cfg; break; } } catch (e) {}
+        }
+        // AAC é o som que o TikTok espera; Opus fica de reserva (o Chrome sem AAC)
+        for (const [codec, nome] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]) {
+          const cfg = { codec, sampleRate: SR, numberOfChannels: 2, bitrate: 192_000 };
+          try { if ((await AudioEncoder.isConfigSupported(cfg)).supported) { audio = { cfg, nome }; break; } } catch (e) {}
+        }
+        return video && audio ? { video, audio } : null;
+      }
+      async function gerarVideo() {
+        if (gerando || tocando) return;
+        if (!musicas.every((m) => m.audio)) {
+          msg(musicas.every((m) => m.audio || m.video) ? 'o navegador não decodificou o som de alguma gravação, e sem isso não dá para montar o vídeo' : 'falta o som de alguma música: suba a gravação de tela das três');
+          return;
+        }
+        const codecs = await escolherCodecs();
+        if (!codecs) { msg('este navegador não monta vídeo quadro a quadro; gravando em tempo real, o que pode travar no TikTok.'); return tocar(true); }
+        gerando = true; $('gerar').disabled = true; $('previa').disabled = true; $('salvar').disabled = true; $('gerar').textContent = 'montando…';
+        try {
+          await document.fonts.ready;
+          musicas.forEach((m) => { m.tag = null; }); intro = null;
+          const clip = clipAtual(), total = duracaoIntro() + clip * 3, n = Math.round(total * FPS);
+          // 1. o som, mixado sem tocar
+          msg('mixando o som…');
+          const oac = new OfflineAudioContext(2, Math.ceil(total * SR), SR);
+          agendar(oac, oac.destination, 0);
+          const som = await oac.startRendering();
+          const L = som.getChannelData(0), R = som.getChannelData(1);
+          // o volume de cada quadro, para a sombra e a waveform reagirem como na prévia
+          const janela = Math.floor(SR / FPS);
+          const niveis = Array.from({ length: n }, (_, f) => { let q = 0, c = 0; const a = f * janela;
+            for (let i = a; i < Math.min(L.length, a + janela); i += 4) { const x = (L[i] + R[i]) / 2; q += x * x; c++; }
+            return c ? Math.min(1, Math.sqrt(q / c) * 4) : 0; });
+          // 2. a imagem, quadro a quadro
+          const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), fastStart: 'in-memory', firstTimestampBehavior: 'offset',
+            video: { codec: 'avc', width: W, height: H, frameRate: FPS }, audio: { codec: codecs.audio.nome, numberOfChannels: 2, sampleRate: SR } });
+          let erro = null;
+          const venc = new VideoEncoder({ output: (c, meta) => muxer.addVideoChunk(c, meta), error: (e) => { erro = e; } });
+          venc.configure(codecs.video);
+          let nivel = 0;
+          for (let f = 0; f < n; f++) {
+            if (erro) throw erro;
+            nivel += (niveis[f] - nivel) * 0.35;
+            desenhar(Math.min(total - 0.001, f / FPS), nivel);
+            const quadro = new VideoFrame(tela, { timestamp: Math.round((f * 1e6) / FPS), duration: Math.round(1e6 / FPS), alpha: 'discard' });
+            venc.encode(quadro, { keyFrame: f % (FPS * 2) === 0 });
+            quadro.close();
+            while (venc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 4));
+            if (f % 6 === 0) { msg(`montando o vídeo: ${Math.round((f / n) * 100)}%… não saia da página`); await new Promise((r) => setTimeout(r, 0)); }
+          }
+          await venc.flush(); venc.close();
+          // 3. o som codificado e o arquivo fechado
+          msg('fechando o arquivo…');
+          const aenc = new AudioEncoder({ output: (c, meta) => muxer.addAudioChunk(c, meta), error: (e) => { erro = e; } });
+          aenc.configure(codecs.audio.cfg);
+          const BLOCO = 4096;
+          for (let i = 0; i < som.length; i += BLOCO) {
+            const k = Math.min(BLOCO, som.length - i), dados = new Float32Array(k * 2);
+            dados.set(L.subarray(i, i + k), 0); dados.set(R.subarray(i, i + k), k);
+            const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: k, numberOfChannels: 2, timestamp: Math.round((i * 1e6) / SR), data: dados });
+            aenc.encode(ad); ad.close();
+          }
+          await aenc.flush(); aenc.close();
+          if (erro) throw erro;
+          muxer.finalize();
+          finalizar(new Blob([muxer.target.buffer], { type: 'video/mp4' }), codecs.audio.nome === 'opus' ? 'atenção: o som saiu em Opus (este navegador não tem AAC) e o TikTok pode recusar.' : '');
+        } catch (e) {
+          msg('falha ao montar o vídeo: ' + (e && e.message ? e.message : e));
+        } finally {
+          gerando = false; $('gerar').disabled = false; $('previa').disabled = false; $('gerar').textContent = 'gerar vídeo';
+          desenhar(repouso(), 0);
+        }
       }
       // o menu de compartilhar do iPhone precisa de um toque: por isso é um botão à parte
       $('salvar').addEventListener('click', async () => {
@@ -5491,7 +5585,7 @@
         document.body.appendChild(a); a.click(); a.remove();
       });
       $('previa').addEventListener('click', () => tocar(false));
-      $('gerar').addEventListener('click', () => tocar(true));
+      $('gerar').addEventListener('click', () => gerarVideo());
 
       /* =========================================================
          FORMULÁRIO
