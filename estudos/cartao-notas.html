@@ -270,6 +270,46 @@
     }
     .c-capa .foot-row .rot { color: var(--bars); }
 
+    /* variante A · a capa manda: capa do disco de ponta a ponta, sem moldura;
+       a nota vira etiqueta na faixa de baixo */
+    .capa-a .full { position: absolute; left: 0; top: 0; width: 1080px; height: 1080px; z-index: 3; background-size: cover; background-position: center; background-color: var(--bg); }
+    .card.capa-a .big { position: absolute; right: 70px; top: 1112px; font-size: 230px; z-index: 6; }
+    .capa-a .big .ghost { top: 10px; left: 10px; }
+    .capa-a .titulo { position: absolute; left: 60px; width: 620px; top: 1104px; height: 124px; z-index: 6; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; }
+    .capa-a .titulo .t { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 52px; line-height: 1.02; letter-spacing: -.035em; }
+    .capa-a .titulo .m, .capa-b .titulo .m, .capa-c .titulo .m {
+      font-family: 'JetBrains Mono', monospace; font-size: 16px; letter-spacing: .22em;
+      text-transform: uppercase; color: rgba(var(--fg-rgb),.72);
+    }
+
+    /* variante B · a nota manda: um herói só, o número, na cor da capa; a capa
+       do disco entra pequena, como um adesivo */
+    .card.capa-b .big { position: absolute; right: 70px; top: 112px; font-size: 700px; z-index: 4; }
+    .capa-b .big .fg { color: var(--accent-text); }
+    .capa-b .big .ghost { top: 18px; left: 18px; color: var(--misreg2); }
+    .capa-b .adesivo { position: absolute; left: 60px; top: 650px; width: 420px; height: 420px; z-index: 5; transform: rotate(-3deg); }
+    .capa-b .adesivo .shadow { position: absolute; top: 12px; left: 12px; width: 100%; height: 100%; background: rgba(0,0,0,.35); }
+    .capa-b .adesivo .cover { position: relative; width: 100%; height: 100%; background-size: cover; background-position: center; background-color: var(--bg); border: 12px solid var(--fg); }
+    .capa-b .titulo { position: absolute; left: 540px; right: 60px; top: 800px; height: 270px; z-index: 6; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; }
+    .capa-b .titulo .t { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 64px; line-height: 1.02; letter-spacing: -.035em; }
+
+    /* variante C · faixa a faixa: capa do disco grande e limpa, as notas das
+       faixas viram uma coluna fina ao lado (detalhe para quem olha de perto)
+       e a nota do disco desce, menor, com o título ao lado */
+    .capa-c .art { position: absolute; left: 60px; top: 112px; width: 720px; height: 720px; z-index: 4; background-size: cover; background-position: center; background-color: var(--bg); }
+    .capa-c .faixas { position: absolute; left: 816px; right: 60px; top: 112px; height: 720px; z-index: 5; display: flex; flex-direction: column; }
+    .capa-c .fx { flex: 1; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(var(--fg-rgb),.14); font-family: 'JetBrains Mono', monospace; }
+    .capa-c .fx:last-child { border-bottom: 0; }
+    .capa-c .fx .n { color: rgba(var(--fg-rgb),.45); }
+    .capa-c .fx .s { font-weight: 700; }
+    .capa-c .fx.max .s { color: var(--accent-text); }
+    .capa-c .base { position: absolute; left: 60px; right: 60px; top: 884px; height: 244px; z-index: 6; display: flex; align-items: flex-end; gap: 52px; }
+    .card.capa-c .big { position: relative; top: auto; right: auto; flex: none; font-size: 330px; margin-right: 12px; }
+    .capa-c .big .ghost { top: 12px; left: 12px; }
+    .capa-c .titulo { position: relative; left: auto; right: auto; top: auto; flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; }
+    .capa-c .titulo .t { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 54px; line-height: 1.02; letter-spacing: -.035em; }
+    .capa-a .foot-row .rot, .capa-b .foot-row .rot, .capa-c .foot-row .rot { color: var(--bars); }
+
     /* miniatura do perfil: o grid mostra o post em 3:4, cortando ~34 px de cada lado */
     .mini { width: calc(1012px * var(--m)); height: calc(1350px * var(--m)); overflow: hidden; --m: .16; }
     .mini > .card { transform: scale(var(--m)) translateX(-34px); transform-origin: top left; }
@@ -294,6 +334,16 @@
         <label for="cover">Capa</label>
         <input id="cover" type="file" accept="image/*">
         <div class="swatches" id="swatches"></div>
+      </div>
+
+      <div class="group">
+        <span class="lbl">Capa do post</span>
+        <div class="row">
+          <button type="button" data-capa="atual" class="on">atual</button>
+          <button type="button" data-capa="a">A · capa manda</button>
+          <button type="button" data-capa="b">B · nota manda</button>
+          <button type="button" data-capa="c">C · faixa a faixa</button>
+        </div>
       </div>
 
       <div class="group">
@@ -400,7 +450,7 @@
       },
     };
 
-    const state = { accent: '#d2582c', modo: 'cor', barsMode: 'complementar', cover: null, palette: [], data: null };
+    const state = { capa: 'atual', accent: '#d2582c', modo: 'cor', barsMode: 'complementar', cover: null, palette: [], data: null };
     const $ = (id) => document.getElementById(id);
 
     /* =========================================================
@@ -591,7 +641,8 @@
         const t = box.querySelector('.t');
         const m = box.querySelector('.m');
         const gap = parseFloat(getComputedStyle(box).rowGap) || 0;
-        encolher(t, 60, 26, () => t.offsetHeight + gap + m.offsetHeight > box.clientHeight);
+        const ini = box.closest('.capa-b') ? 64 : box.closest('.capa-c') ? 54 : box.closest('.capa-a') ? 52 : 60;
+        encolher(t, ini, 24, () => t.offsetHeight + gap + m.offsetHeight > box.clientHeight);
       });
     }
 
@@ -627,8 +678,43 @@
         </div>`;
     }
 
+    // variantes da capa do post (estudo): A, B e C
+    function capaVariante(d) {
+      const o = overall(d);
+      const img = (cls) => state.cover
+        ? `<div class="${cls}" style="background-image:url('${state.cover}')"></div>`
+        : `<div class="${cls}"></div>`;
+      const fundo = '<div class="half"></div><div class="noise"></div>';
+      const topoRow = `<div class="top-row"><span><span class="dot"></span>underscore</span><span>${esc(d.year)}</span></div>`;
+      const titulo = `<div class="titulo"><div class="t">${esc(d.album)}</div><div class="m">${esc(d.artist)}</div></div>`;
+      const pe = '<div class="foot-row"><span class="rot">nota faixa a faixa</span><span class="sig">underscore</span></div>';
+      if (state.capa === 'a') {
+        return `<div class="card c-capa capa-a${pb()}" style="${vars(0)}">${fundo}${img('full')}
+          ${big(fmt(o.value))}${titulo}
+          <div class="foot-row"><span><span class="sig">underscore</span><span class="rot" style="margin-left:22px">nota faixa a faixa</span></span></div>
+        </div>`;
+      }
+      if (state.capa === 'b') {
+        return `<div class="card c-capa capa-b${pb()}" style="${vars(0)}">${fundo}<div class="bar"></div>${topoRow}
+          ${big(fmt(o.value))}
+          <div class="adesivo"><div class="shadow"></div>${img('cover')}</div>
+          ${titulo}${pe}
+        </div>`;
+      }
+      const max = Math.max(...d.tracks.map((t) => t.score));
+      const n = d.tracks.length;
+      const fs = Math.min(24, Math.round((720 / n) * 0.48));
+      const linhas = d.tracks.map((t, i) => `<div class="fx${t.score === max ? ' max' : ''}" style="font-size:${fs}px">
+          <span class="n">${String(i + 1).padStart(2, '0')}</span><span class="s">${fmt(t.score)}</span></div>`).join('');
+      return `<div class="card c-capa capa-c${pb()}" style="${vars(0)}">${fundo}${topoRow}
+        ${img('art')}<div class="faixas">${linhas}</div>
+        <div class="base">${big(fmt(o.value))}${titulo}</div>${pe}
+      </div>`;
+    }
+
     // capa do post: capa do disco grande, nota gigante, título e artista
     function cardCapa(d) {
+      if (state.capa !== 'atual') return capaVariante(d);
       const o = overall(d);
       const art = state.cover
         ? `<div class="cover" style="background-image:url('${state.cover}')"></div>`
@@ -739,6 +825,11 @@
       render();
     }));
     $('accent').addEventListener('input', (e) => { state.accent = e.target.value; render(); });
+    document.querySelectorAll('[data-capa]').forEach((b) => b.addEventListener('click', () => {
+      state.capa = b.dataset.capa;
+      document.querySelectorAll('[data-capa]').forEach((x) => x.classList.toggle('on', x === b));
+      render();
+    }));
 
     $('cover').addEventListener('change', (e) => {
       const f = e.target.files[0]; if (!f) return;
