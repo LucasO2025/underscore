@@ -372,6 +372,25 @@
           <button type="button" data-tag="colagem" class="on">tag em colagem</button>
         </div>
         <div class="row">
+          <select id="forma">
+            <option value="auto">forma: automática</option>
+            <option value="pedacos" selected>forma: dois pedaços</option>
+            <option value="faixa">forma: faixa</option>
+            <option value="letras">forma: letra a letra</option>
+            <option value="circulo">forma: círculo</option>
+            <option value="ingresso">forma: ingresso</option>
+          </select>
+          <button type="button" id="outro-rasgo">outro rasgo</button>
+        </div>
+        <div class="row">
+          <select id="tag-cor">
+            <option value="kraft">papel: kraft</option>
+            <option value="complementar" selected>papel: complementar</option>
+            <option value="analoga">papel: análoga</option>
+            <option value="capa">papel: cor da capa</option>
+          </select>
+        </div>
+        <div class="row">
           <button type="button" data-barra="barra">barra</button>
           <button type="button" data-barra="traco" class="on">traço</button>
           <button type="button" data-barra="fio">fio</button>
@@ -483,7 +502,7 @@
       },
     };
 
-    const state = { capa: 'atual', barra: 'traco', tag: 'colagem', accent: '#d2582c', modo: 'cor', barsMode: 'complementar', cover: null, palette: [], data: null };
+    const state = { capa: 'atual', barra: 'traco', tag: 'colagem', forma: 'pedacos', tagCor: 'complementar', rasgo: 0, accent: '#d2582c', modo: 'cor', barsMode: 'complementar', cover: null, palette: [], data: null };
     const $ = (id) => document.getElementById(id);
 
     /* =========================================================
@@ -713,11 +732,17 @@
         </div>`;
     }
 
-    /* tag em colagem: cada palavra num pedaço de papel rasgado, como o selo do
-       perfil. O html2canvas não faz clip-path nem filtro, então o pedaço é
-       desenhado num canvas (borda irregular, fibra clara, textura, tinta gasta
-       e sombra) e entra como imagem. A semente fixa faz a prévia e o export
-       saírem iguais. */
+    /* tag em colagem: pedaços de papel rasgado, como o selo do perfil. O
+       html2canvas não faz clip-path nem filtro, então cada pedaço é desenhado
+       num canvas (borda irregular, franja clara, textura, vinco, tinta gasta e
+       sombra) e entra como imagem.
+       Três coisas variam por post:
+         - a forma (state.forma): dois pedaços, faixa, letra a letra, círculo,
+           ingresso; "automática" sorteia pelo nome do disco;
+         - o rasgo: a semente sai de artista + álbum, então cada disco tem o
+           seu e o mesmo disco sai sempre igual; "outro rasgo" troca a semente;
+         - a cor do papel (state.tagCor): kraft, complementar, análoga ou a
+           cor da capa. Capa p&b usa papel jornal, salvo se a escolha for kraft. */
     let fontesProntas = false;
     const RASGADOS = {};
     function semente(str) {
@@ -725,61 +750,112 @@
       for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
       return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; };
     }
-    function rasgado(texto, fonte, tam, rot) {
-      const chave = [texto, fonte, tam, rot, fontesProntas].join('|');
+    const FONTES_TAG = {
+      bricolage: (t) => `800 ${t}px "Bricolage Grotesque"`,
+      anton: (t) => `400 ${t}px Anton`,
+      mono: (t) => `700 ${t}px "JetBrains Mono"`,
+      serif: (t) => `700 ${t}px "Source Serif 4"`,
+      sans: (t) => `700 ${t}px "DM Sans"`,
+    };
+    const KRAFT = { papel: '#d5bf98', franja: '#efe4cc', tinta: '#16130f' };
+    function corTag() {
+      if (state.tagCor === 'kraft') return KRAFT;
+      if (state.modo === 'contraste') return { papel: '#e9e4d9', franja: '#ffffff', tinta: '#0d0c0b' };
+      const { h } = hexToHsl(state.accent);
+      const hh = state.tagCor === 'complementar' ? (h + 180) % 360 : state.tagCor === 'analoga' ? (h + 34) % 360 : h;
+      return { papel: hslToHex(hh, 48, 72), franja: hslToHex(hh, 40, 91), tinta: hslToHex(h, 32, 8) };
+    }
+
+    // um pedaço de papel com texto. o: { linhas, fonte, tam, rot, forma: ret|circ|ingresso, cor, chave, canhoto }
+    function papel(o) {
+      const chave = JSON.stringify([o.linhas, o.fonte, o.tam, o.rot, o.forma, o.cor, o.chave, o.canhoto || '', fontesProntas]);
       if (RASGADOS[chave]) return RASGADOS[chave];
-      const rnd = semente(texto + fonte);
-      const font = fonte === 'anton' ? `400 ${tam}px Anton` : `800 ${tam}px "Bricolage Grotesque"`;
+      const rnd = semente(chave);
+      const font = FONTES_TAG[o.fonte](o.tam);
       const m = document.createElement('canvas').getContext('2d');
       m.font = font;
-      const med = m.measureText(texto);
-      const asc = med.actualBoundingBoxAscent, desc = med.actualBoundingBoxDescent;
-      const padX = tam * 0.26, padY = tam * 0.2;
-      const w = Math.ceil(med.width + padX * 2), h = Math.ceil(asc + desc + padY * 2);
-      const a = rot * Math.PI / 180, margem = 28;
+      const meds = o.linhas.map((l) => m.measureText(l));
+      const asc = Math.max(...meds.map((x) => x.actualBoundingBoxAscent));
+      const desc = Math.max(...meds.map((x) => x.actualBoundingBoxDescent));
+      const lh = (asc + desc) * 1.14;
+      const tw = Math.max(...meds.map((x) => x.width));
+      const th = (asc + desc) + lh * (o.linhas.length - 1);
+      let w, h;
+      if (o.forma === 'circ') { w = h = Math.hypot(tw, th) + o.tam * 0.3; }
+      else if (o.forma === 'ingresso') { w = tw + o.tam * 1.9; h = th + o.tam * 0.62; }
+      else { w = tw + o.tam * 0.52; h = th + o.tam * 0.4; }
+      w = Math.ceil(w); h = Math.ceil(h);
+      const a = o.rot * Math.PI / 180, margem = 30;
       const W = Math.ceil(Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a))) + margem * 2;
       const H = Math.ceil(Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a))) + margem * 2;
       const c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d');
       g.translate(W / 2, H / 2); g.rotate(a); g.translate(-w / 2, -h / 2);
-      // contorno rasgado: o perímetro em passos de 3 px. Cada ponto anda na normal
-      // por uma ondulação larga (ruído suave a cada ~30 px) mais um tremor fino.
-      // O papel rasgado mostra uma franja clara de largura variável: um contorno
-      // externo claro e, por cima, o kraft recuado de 1 a 5 px.
-      const suave = (n) => { const v = Array.from({ length: n + 2 }, () => rnd() * 2 - 1);
-        return (t) => { const x = t * n, i = Math.floor(x), f = (1 - Math.cos((x - i) * Math.PI)) / 2; return v[i] * (1 - f) + v[i + 1] * f; }; };
+
+      // perímetro: pontos a cada ~3 px com a normal para fora
+      const base = [];
+      if (o.forma === 'circ') {
+        const r = w / 2, n = Math.round((Math.PI * w) / 3);
+        for (let i = 0; i < n; i++) { const t = (i / n) * Math.PI * 2; base.push([r + r * Math.cos(t), r + r * Math.sin(t), Math.cos(t), Math.sin(t)]); }
+      } else {
+        // ingresso: um recorte em meia-lua no meio de cada lateral
+        const R = o.forma === 'ingresso' ? h * 0.17 : 0;
+        const lado = (x0, y0, x1, y1, nx, ny) => {
+          const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 3));
+          for (let i = 0; i < n; i++) {
+            const t = i / n; let x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+            if (R && nx !== 0 && Math.abs(y - h / 2) < R) x -= nx * Math.sqrt(R * R - (y - h / 2) ** 2);
+            base.push([x, y, nx, ny]);
+          }
+        };
+        lado(0, 0, w, 0, 0, -1); lado(w, 0, w, h, 1, 0); lado(w, h, 0, h, 0, 1); lado(0, h, 0, 0, -1, 0);
+      }
+      // ruído suave e periódico ao longo do perímetro
+      const N = base.length;
+      const suave = (k) => { const v = Array.from({ length: k }, () => rnd() * 2 - 1);
+        return (i) => { const x = (i / N) * k, j = Math.floor(x) % k, f = (1 - Math.cos((x - Math.floor(x)) * Math.PI)) / 2; return v[j] * (1 - f) + v[(j + 1) % k] * f; }; };
+      const perim = N * 3;
+      const onda = suave(Math.max(3, Math.round(perim / 30))), fr = suave(Math.max(3, Math.round(perim / 18)));
+      // o ingresso é cortado, não rasgado: borda quase lisa e franja fina
+      const rasga = o.forma !== 'ingresso';
       const fora = [], dentro = [];
-      const lado = (x0, y0, x1, y1, nx, ny) => {
-        const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(L / 3));
-        const onda = suave(Math.max(1, Math.round(L / 30))), franja = suave(Math.max(1, Math.round(L / 18)));
-        for (let i = 0; i < n; i++) {
-          const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
-          const o = onda(t) * 4.5;
-          const ext = o + 1.2 + (rnd() - 0.5) * 2.2;
-          const int = o - (2.2 + franja(t) * 2 + rnd() * 1.4);
-          fora.push([x + nx * ext, y + ny * ext]);
-          dentro.push([x + nx * int, y + ny * int]);
-        }
-      };
-      lado(0, 0, w, 0, 0, -1); lado(w, 0, w, h, 1, 0); lado(w, h, 0, h, 0, 1); lado(0, h, 0, 0, -1, 0);
+      base.forEach(([x, y, nx, ny], i) => {
+        const ov = rasga ? onda(i) * 4.5 : onda(i) * 0.5;
+        const ext = ov + (rasga ? 1.2 + (rnd() - 0.5) * 2.2 : 0.6);
+        const int = ov - (rasga ? 2.2 + fr(i) * 2 + rnd() * 1.4 : 0.9);
+        fora.push([x + nx * ext, y + ny * ext]);
+        dentro.push([x + nx * int, y + ny * int]);
+      });
       const tracar = (pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
-      const caminho = () => tracar(dentro);
       g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 16; g.shadowOffsetX = 5; g.shadowOffsetY = 8;
-      tracar(fora); g.fillStyle = '#efe4cc'; g.fill(); g.restore();
-      caminho(); g.fillStyle = '#d5bf98'; g.fill();
-      g.save(); caminho(); g.clip();
+      tracar(fora); g.fillStyle = o.cor.franja; g.fill(); g.restore();
+      tracar(dentro); g.fillStyle = o.cor.papel; g.fill();
+      g.save(); tracar(dentro); g.clip();
       // textura do papel
       for (let i = 0; i < (w * h) / 30; i++) {
-        g.fillStyle = rnd() < 0.55 ? `rgba(95,70,35,${0.06 + rnd() * 0.1})` : `rgba(255,248,232,${0.08 + rnd() * 0.12})`;
+        g.fillStyle = rnd() < 0.55 ? `rgba(60,45,25,${0.05 + rnd() * 0.09})` : `rgba(255,250,240,${0.07 + rnd() * 0.12})`;
         g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2.5, 1 + rnd() * 2.5);
       }
       // um vinco, como o do selo
-      g.strokeStyle = 'rgba(255,250,238,.35)'; g.lineWidth = 1.5;
-      g.beginPath(); g.moveTo(0, h * (0.35 + rnd() * 0.3)); g.lineTo(w, h * (0.35 + rnd() * 0.3)); g.stroke();
-      // tinta preta, gasta: pintas tiradas da letra
+      g.strokeStyle = 'rgba(255,250,238,.33)'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(0, h * (0.3 + rnd() * 0.4)); g.lineTo(w, h * (0.3 + rnd() * 0.4)); g.stroke();
+      // ingresso: picote e canhoto com o ano
+      const corpo = o.forma === 'ingresso' ? w - o.tam * 1.05 : w;
+      if (o.forma === 'ingresso') {
+        g.fillStyle = o.cor.franja;
+        for (let y = 8; y < h - 6; y += 13) { g.beginPath(); g.arc(corpo, y, 2.6, 0, Math.PI * 2); g.fill(); }
+      }
+      // tinta, gasta: pintas tiradas da letra
       const tinta = document.createElement('canvas'); tinta.width = w; tinta.height = h;
-      const t = tinta.getContext('2d'); t.font = font; t.fillStyle = '#16130f';
-      t.fillText(texto, padX, padY + asc);
+      const t = tinta.getContext('2d'); t.fillStyle = o.cor.tinta;
+      t.font = font;
+      const topo = (h - th) / 2 + asc;
+      o.linhas.forEach((l, k) => t.fillText(l, (corpo - meds[k].width) / 2, topo + k * lh));
+      if (o.canhoto) {
+        t.save(); t.font = FONTES_TAG.mono(Math.round(o.tam * 0.34));
+        t.translate((corpo + w) / 2 + o.tam * 0.12, h / 2); t.rotate(-Math.PI / 2);
+        t.textAlign = 'center'; t.fillText(o.canhoto, 0, 0); t.restore();
+      }
       t.globalCompositeOperation = 'destination-out';
       for (let i = 0; i < (w * h) / 22; i++) {
         t.fillStyle = `rgba(0,0,0,${0.2 + rnd() * 0.6})`;
@@ -789,12 +865,44 @@
       g.restore();
       return (RASGADOS[chave] = { src: c.toDataURL('image/png'), W, H, w, h });
     }
-    // as duas palavras lado a lado, em alturas e ângulos diferentes, como o "_" e o "U" do selo
-    function tagColagem() {
-      const a = rasgado('ÁLBUM', 'bricolage', 80, -3);
-      const r = rasgado('REVIEW', 'anton', 92, 2.5);
+
+    const FORMAS = ['pedacos', 'faixa', 'letras', 'circulo', 'ingresso'];
+    // a tag inteira, como imagens posicionadas a partir do canto (x0, y0)
+    function tagColagem(d) {
+      const chave = `${d.artist}|${d.album}|${state.rasgo}`;
+      const forma = state.forma === 'auto' ? FORMAS[Math.floor(semente(chave)() * FORMAS.length)] : state.forma;
+      const cor = corTag();
+      const x0 = 72, y0 = 40;
       const pe = (p, x, y) => `<img class="rasgado" src="${p.src}" style="left:${Math.round(x + p.w / 2 - p.W / 2)}px;top:${Math.round(y + p.h / 2 - p.H / 2)}px;width:${p.W}px;height:${p.H}px">`;
-      return pe(a, 72, 40) + pe(r, 72 + a.w - 16, 66);
+      if (forma === 'faixa') {
+        return pe(papel({ linhas: ['ÁLBUM REVIEW'], fonte: 'anton', tam: 88, rot: -2.5, forma: 'ret', cor, chave }), x0, y0 + 10);
+      }
+      if (forma === 'circulo') {
+        return pe(papel({ linhas: ['ÁLBUM', 'REVIEW'], fonte: 'anton', tam: 70, rot: -8, forma: 'circ', cor, chave }), x0 - 8, y0 - 14);
+      }
+      if (forma === 'ingresso') {
+        return pe(papel({ linhas: ['ÁLBUM REVIEW'], fonte: 'bricolage', tam: 60, rot: -3, forma: 'ingresso', cor, chave, canhoto: String(d.year) }), x0, y0 + 6);
+      }
+      if (forma === 'letras') {
+        // carta de resgate: cada letra no seu pedaço, com fonte, tamanho, ângulo e papel próprios
+        const rnd = semente(chave + 'letras');
+        const fontes = ['bricolage', 'anton', 'serif', 'mono', 'sans'];
+        const inv = { papel: cor.tinta, franja: cor.franja, tinta: cor.franja };
+        let html = '';
+        ['ÁLBUM', 'REVIEW'].forEach((palavra, linha) => {
+          let x = x0 + linha * 46, y = y0 + linha * 92;
+          [...palavra].forEach((ch, k) => {
+            const p = papel({ linhas: [ch], fonte: fontes[Math.floor(rnd() * fontes.length)], tam: Math.round(58 + rnd() * 22),
+              rot: Math.round((rnd() - 0.5) * 14), forma: 'ret', cor: rnd() < 0.22 ? inv : cor, chave: chave + linha + k });
+            html += pe(p, x, y + (rnd() - 0.5) * 16);
+            x += p.w - 4;
+          });
+        });
+        return html;
+      }
+      const a = papel({ linhas: ['ÁLBUM'], fonte: 'bricolage', tam: 80, rot: -3, forma: 'ret', cor, chave });
+      const r = papel({ linhas: ['REVIEW'], fonte: 'anton', tam: 92, rot: 2.5, forma: 'ret', cor, chave: chave + 'r' });
+      return pe(a, x0, y0) + pe(r, x0 + a.w - 16, y0 + 26);
     }
 
     // variantes da capa do post (estudo): A, B e C
@@ -814,7 +922,7 @@
         const tit = `<div class="titulo">${state.barra === 'traco' ? '<div class="traco"></div>' : ''}<div class="t">${esc(d.album)}</div><div class="m">${esc(d.artist)}</div></div>`;
         const corpo = state.capa === 't1' ? tit : `<div class="base">${tit}${big(fmt(o.value))}</div>`;
         return `<div class="card c-capa capa-t capa-${state.capa}${pb()}" style="${vars(0)}">${fundo}
-          ${state.tag === 'colagem' ? tagColagem() : '<div class="tag">álbum review</div>'}
+          ${state.tag === 'colagem' ? tagColagem(d) : '<div class="tag">álbum review</div>'}
           <div class="top-row"><span></span><span>${esc(d.year)}</span></div>
           ${art}${corpo}
           <div class="foot-row"><span class="rot">nota faixa a faixa</span><span class="sig">underscore</span></div>
@@ -963,6 +1071,9 @@
       document.querySelectorAll('[data-barra]').forEach((x) => x.classList.toggle('on', x === b));
       render();
     }));
+    $('forma').addEventListener('change', (e) => { state.forma = e.target.value; render(); });
+    $('tag-cor').addEventListener('change', (e) => { state.tagCor = e.target.value; render(); });
+    $('outro-rasgo').addEventListener('click', () => { state.rasgo++; render(); });
     document.querySelectorAll('[data-tag]').forEach((b) => b.addEventListener('click', () => {
       state.tag = b.dataset.tag;
       document.querySelectorAll('[data-tag]').forEach((x) => x.classList.toggle('on', x === b));
