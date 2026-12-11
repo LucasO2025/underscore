@@ -1811,6 +1811,16 @@
       font-size: 16px; background: var(--black); border: 1px solid var(--ui-border); color: var(--off-white); padding: 11px 12px; width: 100%;
     }
     #no-repeat input[type="range"] { width: 100%; accent-color: var(--accent); }
+    /* o campo de arquivo nativo volta vazio a cada redesenho: ele fica escondido e o card mostra o que já entrou */
+    .nr-arquivo { position: relative; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; cursor: pointer; }
+    .nr-arquivo input[type="file"] { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+    .nr-arquivo b {
+      font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
+      padding: 11px 14px; border: 1px solid var(--ui-border); color: var(--off-white); background: #1b1b1b;
+    }
+    .nr-arquivo i { font-style: normal; font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; color: var(--ui-muted); word-break: break-all; }
+    .nr-arquivo i.ok { color: #9bd3a0; }
+    .nr-arquivo i.aviso { color: #e0a060; }
     @media (max-width: 900px) {
       #no-repeat { grid-template-columns: 1fr; gap: 20px; padding: 16px; }
       .nr-palco { position: static; }
@@ -5364,6 +5374,8 @@
       let actx = null, mestre = null, analisador = null, destino = null;
       function audioCtx() {
         if (!actx) {
+          // no iPhone, o Web Audio fica mudo com a chave de silencioso; como "playback" ele toca
+          try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
           actx = new (window.AudioContext || window.webkitAudioContext)();
           mestre = actx.createGain(); analisador = actx.createAnalyser(); analisador.fftSize = 1024;
           destino = actx.createMediaStreamDestination();
@@ -5373,11 +5385,14 @@
       }
       async function carregarAudio(i, file) {
         const m = musicas[i]; const ac = audioCtx();
-        m.audio = null; m.video = null; m.picos = null;
+        m.audio = null; m.video = null; m.picos = null; m.somNome = file.name; m.arquivoSom = file;
         try {
           m.audio = await ac.decodeAudioData(await file.arrayBuffer());
           m.dur = m.audio.duration;
         } catch (e) {
+          // o Safari às vezes não decodifica a gravação de tela direto (arquivo grande, por
+          // exemplo). Ela ainda toca na prévia pelo elemento <video>; para o vídeo, o
+          // botão "ler o som tocando" captura o som em tempo real (ver lerTocando)
           const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(file);
           await new Promise((ok, erro) => { v.onloadedmetadata = ok; v.onerror = () => erro(new Error('não consegui ler o som desse arquivo')); });
           const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 20000; f.Q.value = 0.8;
@@ -5385,7 +5400,29 @@
           m.video = v; m.filtro = f; m.dur = v.duration;
         }
         m.offset = Math.min(m.offset, Math.max(0, m.dur - clipAtual()));
-        renderForm(); msg(`música ${i + 1}: som carregado (${m.dur.toFixed(1)} s)${m.audio ? '' : ' · waveform aproximada'}`);
+        renderForm();
+        msg(m.audio ? `música ${i + 1}: som carregado (${m.dur.toFixed(1)} s)` : `música ${i + 1}: o Safari não leu o som direto. Toque em "ler o som tocando" no card dela (leva ${Math.ceil(m.dur)} s).`);
+      }
+      // captura o som tocando o arquivo, sem sair na caixa: elemento → Web Audio → cópia das amostras
+      async function lerTocando(i) {
+        const m = musicas[i], ac = audioCtx(); await ac.resume();
+        const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(m.arquivoSom);
+        await new Promise((ok, erro) => { v.onloadedmetadata = ok; v.onerror = () => erro(new Error('o Safari também não conseguiu tocar esse arquivo: grave de novo')); });
+        const fonte = ac.createMediaElementSource(v), proc = ac.createScriptProcessor(4096, 2, 2), mudo = ac.createGain(); mudo.gain.value = 0;
+        const L = [], R = [];
+        proc.onaudioprocess = (e) => { if (v.paused || v.ended) return; const b = e.inputBuffer;
+          L.push(new Float32Array(b.getChannelData(0))); R.push(new Float32Array(b.getChannelData(b.numberOfChannels > 1 ? 1 : 0))); };
+        fonte.connect(proc); proc.connect(mudo); mudo.connect(ac.destination);
+        await v.play();
+        await new Promise((ok) => { const relogio = setInterval(() => { msg(`lendo o som da música ${i + 1}: ${Math.max(0, Math.ceil(v.duration - v.currentTime))} s… não saia da página`); if (v.ended) { clearInterval(relogio); ok(); } }, 250); });
+        proc.disconnect(); fonte.disconnect();
+        const n = L.reduce((a, b) => a + b.length, 0); if (!n) throw new Error('não veio som nenhum dessa gravação: confira se ela tem áudio');
+        const buf = ac.createBuffer(2, n, ac.sampleRate); let o = 0;
+        L.forEach((c, k) => { buf.getChannelData(0).set(c, o); buf.getChannelData(1).set(R[k], o); o += c.length; });
+        if (m.video) m.video.pause();
+        m.audio = buf; m.video = null; m.dur = buf.duration; m.picos = null;
+        m.offset = Math.min(m.offset, Math.max(0, m.dur - clipAtual()));
+        renderForm(); msg(`música ${i + 1}: som lido (${m.dur.toFixed(1)} s)`);
       }
       // a curva do abafado na intro: fechado e quente, um golpe de abertura quando
       // cada papel cai, e no mergulho abre de vez, na hora em que a música entra limpa
@@ -5440,6 +5477,8 @@
         if (tocando) { parar(); return; }
         if (!musicas.every((m) => m.audio || m.video)) { msg('falta o som de alguma música: suba a gravação de tela das três'); return; }
         const ac = audioCtx(); await ac.resume();
+        // destrava o som do iPhone dentro do toque: um silêncio de uma amostra
+        const trava = ac.createBufferSource(); trava.buffer = ac.createBuffer(1, 1, ac.sampleRate); trava.connect(ac.destination); trava.start();
         await document.fonts.ready;
         musicas.forEach((m) => { m.tag = null; }); intro = null;
         const clip = clipAtual(), total = duracaoIntro() + clip * 3;
@@ -5514,7 +5553,8 @@
       async function gerarVideo() {
         if (gerando || tocando) return;
         if (!musicas.every((m) => m.audio)) {
-          msg(musicas.every((m) => m.audio || m.video) ? 'o navegador não decodificou o som de alguma gravação, e sem isso não dá para montar o vídeo' : 'falta o som de alguma música: suba a gravação de tela das três');
+          const falta = musicas.findIndex((m) => !m.audio);
+          msg(musicas[falta].somNome ? `a música ${falta + 1} ainda não tem o som lido: toque em "ler o som tocando" no card dela` : `falta a gravação de tela da música ${falta + 1}`);
           return;
         }
         const codecs = await escolherCodecs();
@@ -5530,6 +5570,8 @@
           agendar(oac, oac.destination, 0);
           const som = await oac.startRendering();
           const L = som.getChannelData(0), R = som.getChannelData(1);
+          let pico = 0; for (let i = 0; i < L.length; i += 7) pico = Math.max(pico, Math.abs(L[i]), Math.abs(R[i]));
+          if (pico < 1e-4) throw new Error('a mixagem do som saiu muda');
           // o volume de cada quadro, para a sombra e a waveform reagirem como na prévia
           const janela = Math.floor(SR / FPS);
           const niveis = Array.from({ length: n }, (_, f) => { let q = 0, c = 0; const a = f * janela;
@@ -5555,8 +5597,25 @@
           await venc.flush(); venc.close();
           // 3. o som codificado e o arquivo fechado
           msg('fechando o arquivo…');
-          const aenc = new AudioEncoder({ output: (c, meta) => muxer.addAudioChunk(c, meta), error: (e) => { erro = e; } });
-          aenc.configure(codecs.audio.cfg);
+          // AAC: o MP4 precisa do AAC cru (sem cabeçalho ADTS) e da configuração do decodificador
+          // (AudioSpecificConfig). Se o Safari não mandar uma válida, usamos a nossa: AAC-LC, 48 kHz, estéreo
+          const ASC = new Uint8Array([0x11, 0x90]);
+          let blocos = 0, semAdts = 0, configPropria = false;
+          const aenc = new AudioEncoder({
+            output: (c, meta) => {
+              blocos++;
+              if (codecs.audio.nome !== 'aac') { muxer.addAudioChunk(c, meta); return; }
+              let dados = new Uint8Array(c.byteLength); c.copyTo(dados);
+              if (dados[0] === 0xff && (dados[1] & 0xf0) === 0xf0) { dados = dados.subarray(dados[1] & 1 ? 7 : 9); semAdts++; }
+              const d = meta && meta.decoderConfig, desc = d && d.description;
+              const valida = desc && desc.byteLength >= 2;
+              if (!valida && meta) configPropria = true;
+              const cfg = { codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, description: valida ? desc : ASC };
+              muxer.addAudioChunk(new EncodedAudioChunk({ type: c.type, timestamp: c.timestamp, duration: c.duration, data: dados }), { decoderConfig: cfg });
+            },
+            error: (e) => { erro = e; },
+          });
+          aenc.configure(codecs.audio.nome === 'aac' ? { ...codecs.audio.cfg, aac: { format: 'aac' } } : codecs.audio.cfg);
           const BLOCO = 4096;
           for (let i = 0; i < som.length; i += BLOCO) {
             const k = Math.min(BLOCO, som.length - i), dados = new Float32Array(k * 2);
@@ -5566,8 +5625,10 @@
           }
           await aenc.flush(); aenc.close();
           if (erro) throw erro;
+          if (!blocos) throw new Error('o codificador de som não devolveu nada');
           muxer.finalize();
-          finalizar(new Blob([muxer.target.buffer], { type: 'video/mp4' }), codecs.audio.nome === 'opus' ? 'atenção: o som saiu em Opus (este navegador não tem AAC) e o TikTok pode recusar.' : '');
+          const diag = `som ${codecs.audio.nome.toUpperCase()}: ${blocos} blocos, pico ${(20 * Math.log10(pico)).toFixed(0)} dB${semAdts ? ', ADTS retirado' : ''}${configPropria ? ', config própria' : ''}.`;
+          finalizar(new Blob([muxer.target.buffer], { type: 'video/mp4' }), diag + (codecs.audio.nome === 'opus' ? ' atenção: o som saiu em Opus (este navegador não tem AAC) e o TikTok pode recusar.' : ''));
         } catch (e) {
           msg('falha ao montar o vídeo: ' + (e && e.message ? e.message : e));
         } finally {
@@ -5594,10 +5655,15 @@
         $('musicas').innerHTML = musicas.map((m, i) => `
           <div class="nr-musica" data-i="${i}">
             <h3>música ${i + 1}</h3>
-            <label class="nr-campo"><span>Gravação de tela (o som)</span><input type="file" accept="video/*,audio/*" data-k="som"></label>
+            <div class="nr-campo"><span>Gravação de tela (o som)</span>
+              <label class="nr-arquivo"><input type="file" accept="video/*,audio/*" data-k="som"><b>${m.somNome ? 'trocar gravação' : 'escolher gravação'}</b>
+                ${m.somNome ? `<i class="${m.audio ? 'ok' : 'aviso'}">${m.audio ? '✓' : '!'} ${esc(m.somNome)} · ${m.dur.toFixed(1)} s</i>` : '<i>nenhuma ainda</i>'}</label>
+              ${m.somNome && !m.audio ? `<button type="button" class="ghost small" data-ler="${i}">ler o som tocando (${Math.ceil(m.dur)} s)</button>` : ''}</div>
             <label class="nr-campo"><span>Corte começa em ${m.offset.toFixed(1)} s da gravação${m.dur ? ` (de ${m.dur.toFixed(1)} s)` : ''}</span>
               <input type="range" min="0" max="${Math.max(0, (m.dur || clipAtual()) - clipAtual()).toFixed(1)}" step="0.1" value="${m.offset}" data-k="offset"></label>
-            <label class="nr-campo"><span>Capa do disco (pode ser print)</span><input type="file" accept="image/*" data-k="capa"></label>
+            <div class="nr-campo"><span>Capa do disco (pode ser print)</span>
+              <label class="nr-arquivo"><input type="file" accept="image/*" data-k="capa"><b>${m.capa ? 'trocar capa' : 'escolher capa'}</b>
+                ${m.capa ? `<i class="ok">✓ ${esc(m.capaNome || 'capa')}</i>` : '<i>nenhuma ainda</i>'}</label></div>
             ${m.capa ? `<div class="nr-dupla">
               <label class="nr-campo"><span>Zoom da capa</span><input type="range" min="1" max="4" step="0.01" value="${m.zoom}" data-k="zoom"></label>
               <label class="nr-campo"><span>Posição</span><input type="range" min="0" max="1" step="0.01" value="${m.px}" data-k="px"><input type="range" min="0" max="1" step="0.01" value="${m.py}" data-k="py"></label>
@@ -5628,10 +5694,15 @@
         if (el.dataset.k === 'som') { msg('lendo o som…'); try { await carregarAudio(i, f); } catch (err) { msg(err.message); } }
         if (el.dataset.k === 'capa') {
           const img = new Image(); img.src = URL.createObjectURL(f); await img.decode();
-          m.capa = img; m.cor = paletaDe(extrairDominante(img)); m.tag = null; m.borrado = null; m.zoom = 1; m.px = 0.5; m.py = 0.5; intro = null;
+          m.capa = img; m.capaNome = f.name; m.cor = paletaDe(extrairDominante(img)); m.tag = null; m.borrado = null; m.zoom = 1; m.px = 0.5; m.py = 0.5; intro = null;
           renderForm();
         }
         if (!tocando) desenhar(quadroDa(i), 0);
+      });
+      $('musicas').addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-ler]'); if (!b) return;
+        b.disabled = true;
+        try { await lerTocando(+b.dataset.ler); } catch (err) { msg(err.message); b.disabled = false; }
       });
       $('edicao').addEventListener('input', () => { musicas.forEach((m) => { m.tag = null; }); intro = null; desenhar(repouso(), 0); });
       $('clip').addEventListener('change', () => { renderForm(); desenhar(repouso(), 0); });
