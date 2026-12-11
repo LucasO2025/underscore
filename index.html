@@ -1823,6 +1823,8 @@
     .nr-arquivo i.ok { color: #9bd3a0; }
     .nr-arquivo i.aviso { color: #e0a060; }
     .nr-campo em { font-style: normal; color: var(--off-white); letter-spacing: 0.08em; }
+    .nr-aviso { margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; line-height: 1.5; color: #e0a060; }
+    .nr-aviso:empty { display: none; }
     .nr-mapa { width: 100%; height: 64px; display: block; touch-action: none; cursor: ew-resize; border: 1px solid var(--ui-border); }
     .nr-ajuste { display: flex; gap: 6px; flex-wrap: wrap; }
     .nr-ajuste button { flex: 1; min-width: 56px; padding: 10px 6px; }
@@ -1998,7 +2000,7 @@
         <div class="nr-msg" id="nr-msg"></div>
       </div>
       <div class="nr-form">
-        <p class="nr-nota nr-versao">versão 11/12 · mapa do momento e troca no quadro</p>
+        <p class="nr-nota nr-versao">versão 11/12 · momento livre, com aviso quando a gravação não dá conta</p>
         <p class="nr-nota">Grave a tela do Spotify, uma gravação por música, começando um pouco antes do momento que te pegou. Dê o play uns 7 s antes do momento na 1ª (ela toca abafada por baixo da intro) e uns 3 s antes na 2ª e na 3ª (elas entram por baixo do fim da anterior): o gerador acha onde o som começa e já posiciona o momento. Se precisar, arraste o trecho no mapa da gravação ou use os botões de ajuste fino: ao soltar, toca 5 s a partir do momento. Suba as gravações e as capas e gere. Mantenha a tela ligada e o Safari aberto enquanto grava.</p>
         <div class="nr-geral">
           <label class="nr-campo"><span>Edição nº</span><input type="number" id="nr-edicao" min="1" max="999" value="1"></label>
@@ -5154,7 +5156,7 @@
       // gravação não tiver esse respiro, o trecho anda para frente
       // a intro nunca toca o silêncio do começo da gravação: se faltar respiro, o trecho anda
       // o momento já vem preso aos limites (ver moverMomento); a conta fica aqui por segurança
-      const inicioTrecho = (i) => (i === 0 && duracaoIntro() ? Math.max(musicas[0].offset, (musicas[0].somComeca || 0) + INTRO) : musicas[i].offset);
+      const inicioTrecho = (i) => musicas[i].offset;
       function picos(i, clip) {
         const m = musicas[i], off = inicioTrecho(i);
         const chave = `${off}|${clip}|${!!m.audio}`;
@@ -5430,18 +5432,24 @@
         return 0;
       }
       const respiro = (i) => (i === 0 && duracaoIntro() ? 7 : 3);
-      // até onde o momento pode ir: depois do silêncio (e, na 1ª com intro, depois do respiro
-      // que a intro toca abafado), e antes de o trecho passar do fim da gravação
+      // o momento anda do início do som até 2 s antes do fim da gravação, sempre. Se a gravação
+      // não der conta do trecho (ou do respiro da intro), o card avisa e o mapa marca em vermelho
       function limites(i) {
-        const m = musicas[i], min = (m.somComeca || 0) + (i === 0 && duracaoIntro() ? INTRO : 0), max = Math.max(0, m.dur - clipAtual());
-        return { min: Math.min(min, max), max };
+        const m = musicas[i], min = m.somComeca || 0, max = Math.max(min, m.dur - 2);
+        return { min, max };
+      }
+      // quanto falta: segundos de intro sem som (só na 1ª) e segundos de trecho depois do fim da gravação
+      function faltas(i) {
+        const m = musicas[i], ini = inicioTrecho(i);
+        const intro = i === 0 && duracaoIntro() ? Math.max(0, (m.somComeca || 0) - (ini - INTRO)) : 0;
+        return { intro, fim: Math.max(0, ini + clipAtual() - m.dur) };
       }
       function moverMomento(i, t) { const { min, max } = limites(i); musicas[i].offset = Math.max(min, Math.min(max, t)); musicas[i].picos = null; }
       function posicionarCorte(i) {
         const m = musicas[i];
         m.somComeca = m.audio ? ondeComecaOSom(m.audio) : 0;
         m.mapa = null;
-        moverMomento(i, m.somComeca + respiro(i));
+        moverMomento(i, m.somComeca + respiro(i)); // 7 s / 3 s depois do play, como pedem as instruções
       }
       // captura o som tocando o arquivo, sem sair na caixa: elemento → Web Audio → cópia das amostras
       async function lerTocando(i) {
@@ -5505,11 +5513,12 @@
               gi.gain.setValueAtTime(0, t0); gi.gain.linearRampToValueAtTime(reforco, t0 + 0.12);
               gi.gain.setValueAtTime(reforco, t0 + MERGULHO); gi.gain.exponentialRampToValueAtTime(1, t0 + INTRO);
               s.connect(f); f.connect(gi); gi.connect(g);
-              s.start(t0, inicioTrecho(0) - di, di + clip);
+              const de = inicioTrecho(0) - di; // pode ser negativo: a gravação não tem respiro para a intro inteira
+              if (de >= 0) s.start(t0, de, di + clip); else s.start(t0 - de, 0, di + clip + de);
             } else { s.connect(g); s.start(ini, inicioTrecho(i), clip); }
           } else if (m.video && ac === actx) { // plano B só na prévia: o elemento não entra na mixagem
             const v = m.video, comeco = comIntro ? t0 : ini;
-            v.currentTime = comIntro ? inicioTrecho(0) - di : inicioTrecho(i);
+            v.currentTime = Math.max(0, comIntro ? inicioTrecho(0) - di : inicioTrecho(i));
             if (m.filtro) { if (comIntro) curvaAbafado(m.filtro, t0); else { m.filtro.frequency.cancelScheduledValues(0); m.filtro.frequency.setValueAtTime(20000, actx.currentTime); } }
             const espera = Math.max(0, (comeco - actx.currentTime) * 1000), dura = (comIntro ? di + clip : clip) * 1000;
             fontes.push({ stop: () => v.pause(), _t: setTimeout(() => v.play(), espera), _p: setTimeout(() => v.pause(), espera + dura) });
@@ -5533,10 +5542,14 @@
         const grave = oac.createBiquadFilter(); grave.type = 'highpass'; grave.frequency.value = 60; grave.Q.value = 0.5;
         const junta = oac.createChannelMerger(2);
         s.connect(f); f.connect(mono); mono.connect(junta, 0, 0); mono.connect(prat); prat.connect(grave); grave.connect(junta, 0, 1); junta.connect(oac.destination);
-        s.start(0, inicioTrecho(0) - INTRO, dur);
+        const de = inicioTrecho(0) - INTRO;
+        if (de >= 0) s.start(0, de, dur); else s.start(-de, 0, dur + de);
         const r = await oac.startRendering(), cru = r.getChannelData(0), pesado = r.getChannelData(1);
         const janela = (a, b) => { let q = 0, n = 0, pk = 0; for (let i = Math.floor(a * sr); i < Math.min(cru.length, Math.floor(b * sr)); i++) { q += pesado[i] * pesado[i]; n++; pk = Math.max(pk, Math.abs(cru[i])); } return { rms: Math.sqrt(q / Math.max(1, n)), pk }; };
-        const abafada = janela(0.4, MERGULHO), limpa = janela(INTRO + 0.3, dur);
+        // mede só onde a intro tem som (a gravação pode não ter respiro para a intro inteira)
+        const comSom = Math.max(0.4, (m.somComeca || 0) - (inicioTrecho(0) - INTRO) + 0.2);
+        if (comSom > MERGULHO - 0.5) return 1;
+        const abafada = janela(comSom, MERGULHO), limpa = janela(INTRO + 0.3, dur);
         if (abafada.rms < 1e-5 || limpa.rms < 1e-5) return 1;
         // os golpes de abertura entram na janela abafada e escondem parte da perda: o alvo é 0,5 dB abaixo
         const alvo = (limpa.rms / abafada.rms) * Math.pow(10, -0.5 / 20);
@@ -5744,6 +5757,7 @@
                 ${m.somNome ? `<i class="${m.audio ? 'ok' : 'aviso'}">${m.audio ? '✓' : '!'} ${esc(m.somNome)} · ${m.dur.toFixed(1)} s</i>` : '<i>nenhuma ainda</i>'}</label>
               ${m.somNome && !m.audio ? `<button type="button" class="ghost small" data-ler="${i}">ler o som tocando (${Math.ceil(m.dur)} s)</button>` : ''}</div>
             ${m.audio ? `<div class="nr-campo"><span>O momento: <em data-rotulo="${i}">${rotuloMomento(i)}</em></span>
+              <p class="nr-aviso" data-aviso="${i}">${avisoMomento(i)}</p>
               <canvas class="nr-mapa" data-mapa="${i}" width="720" height="120" aria-label="mapa da gravação: arraste para escolher o momento"></canvas>
               <div class="nr-ajuste">
                 <button type="button" class="ghost small" data-passo="-1" data-i="${i}">−1 s</button>
@@ -5775,6 +5789,12 @@
         const m = musicas[i], ini = inicioTrecho(i);
         return `${umaCasa(ini)} s da gravação · toca até ${umaCasa(ini + clipAtual())} s · o som começa em ${umaCasa(m.somComeca || 0)} s`;
       }
+      function avisoMomento(i) {
+        const f = faltas(i), partes = [];
+        if (f.intro > 0.05) partes.push(`a intro fica ${umaCasa(f.intro)} s sem som: dê o play mais cedo ou arraste o momento para frente`);
+        if (f.fim > 0.05) partes.push(`a gravação acaba ${umaCasa(f.fim)} s antes do fim do trecho: grave mais, arraste o momento para trás ou diminua os segundos por música`);
+        return partes.join(' · ');
+      }
       /* o mapa: a gravação inteira em barras. Apagado: o silêncio do começo. Meia-luz: o
          que a intro toca abafado (só na 1ª). Aceso: o trecho que vai para o vídeo, com a
          linha do momento. Arrastar move o trecho; soltar toca 5 s a partir do momento */
@@ -5796,10 +5816,15 @@
           g.fillStyle = t < (m.somComeca || 0) ? 'rgba(244,241,234,.12)' : t >= ini && t <= fim ? m.cor.det : t >= abafa && t < ini ? 'rgba(244,241,234,.45)' : 'rgba(244,241,234,.25)';
           g.fillRect(k * bw + 1, (h - bh) / 2, Math.max(1, bw - 2), bh);
         });
+        // vermelho: a intro antes do som e o trecho além do fim da gravação
+        const f = faltas(i); g.fillStyle = 'rgba(224,80,70,.55)';
+        if (f.intro > 0.05) g.fillRect(Math.max(0, x(abafa)), h - 10, Math.max(4, x(m.somComeca || 0) - Math.max(0, x(abafa))), 10);
+        if (f.fim > 0.05) g.fillRect(w - 10, 0, 10, h);
         g.fillStyle = PAPEL; g.fillRect(x(ini) - 1.5, 0, 3, h);
       }
       function atualizarMomento(i) {
         const r = document.querySelector(`[data-rotulo="${i}"]`); if (r) r.textContent = rotuloMomento(i);
+        const a = document.querySelector(`[data-aviso="${i}"]`); if (a) a.textContent = avisoMomento(i);
         desenharMapa(i); if (!tocando) desenhar(quadroDa(i), 0);
       }
       // ouvir o momento: 5 s do trecho, limpo, com a tela mostrando a música
@@ -5846,6 +5871,7 @@
       $('musicas').addEventListener('pointerdown', (e) => {
         const c = e.target.closest('[data-mapa]'); if (!c) return;
         const i = +c.dataset.mapa; arrastando = { c, i };
+        if (tocando) parar(); // a tela acompanha o arraste ao vivo
         c.setPointerCapture(e.pointerId); moverMomento(i, tempoNoMapa(c, e)); atualizarMomento(i); e.preventDefault();
       });
       $('musicas').addEventListener('pointermove', (e) => { if (!arrastando) return; moverMomento(arrastando.i, tempoNoMapa(arrastando.c, e)); atualizarMomento(arrastando.i); });
