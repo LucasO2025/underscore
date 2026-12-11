@@ -266,7 +266,7 @@
     .c-capa .fio { position: absolute; top: 158px; left: 0; right: 0; height: 4px; background: var(--bars); z-index: 2; }
     .c-capa .titulo .t {
       font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 60px;
-      line-height: 1.02; letter-spacing: -.035em;
+      line-height: 1.02; letter-spacing: -.035em; text-wrap: balance;
     }
     .c-capa .titulo .m {
       font-family: 'JetBrains Mono', monospace; font-size: 16px; letter-spacing: .22em;
@@ -314,6 +314,22 @@
     .capa-c .titulo .t { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 54px; line-height: 1.02; letter-spacing: -.035em; }
     .capa-a .foot-row .rot, .capa-b .foot-row .rot, .capa-c .foot-row .rot { color: var(--bars); }
 
+    /* variantes com a tag do formato no topo: sem nota (T1) e com a nota menor (T2) */
+    .capa-t .tag {
+      position: absolute; left: 60px; top: 52px; z-index: 7; line-height: 1;
+      background: var(--bars); color: var(--bg); padding: 13px 14px 13px 20px;
+      font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 26px;
+      letter-spacing: .22em; text-transform: uppercase;
+    }
+    .capa-t .top-row { top: 68px; }
+    .capa-t .art { left: 130px; top: 150px; width: 820px; height: 820px; }
+    .capa-t .titulo { left: 130px; top: 1012px; height: 236px; justify-content: flex-start; }
+    .capa-t2 .art { left: 150px; top: 150px; width: 780px; height: 780px; }
+    .capa-t2 .base { position: absolute; left: 150px; right: 74px; top: 966px; height: 220px; z-index: 6; display: flex; align-items: flex-end; gap: 40px; }
+    .capa-t2 .base .titulo { position: relative; left: auto; right: auto; top: auto; flex: 1; min-width: 0; height: 100%; justify-content: flex-end; }
+    .card.capa-t2 .base .big { position: relative; top: auto; right: auto; flex: none; font-size: 230px; }
+    .capa-t2 .big .ghost { top: 10px; left: 10px; }
+
     /* miniatura do perfil: o grid mostra o post em 3:4, cortando ~34 px de cada lado */
     .mini { width: calc(1012px * var(--m)); height: calc(1350px * var(--m)); overflow: hidden; --m: .16; }
     .mini > .card { transform: scale(var(--m)) translateX(-34px); transform-origin: top left; }
@@ -347,6 +363,8 @@
           <button type="button" data-capa="a">A · capa manda</button>
           <button type="button" data-capa="b">B · nota manda</button>
           <button type="button" data-capa="c">C · faixa a faixa</button>
+          <button type="button" data-capa="t1">tag sem nota</button>
+          <button type="button" data-capa="t2">tag + nota menor</button>
         </div>
         <div class="row">
           <button type="button" data-barra="barra">barra</button>
@@ -651,7 +669,7 @@
         const t = box.querySelector('.t');
         const m = box.querySelector('.m');
         const gap = parseFloat(getComputedStyle(box).rowGap) || 0;
-        const ini = box.closest('.capa-b') ? 64 : box.closest('.capa-c') ? 54 : box.closest('.capa-a') ? 52 : 60;
+        const ini = box.closest('.capa-t') ? 60 : box.closest('.capa-b') ? 64 : box.closest('.capa-c') ? 54 : box.closest('.capa-a') ? 52 : 60;
         const tr = box.querySelector('.traco');
         const extra = tr ? tr.offsetHeight + 10 + gap : 0;
         encolher(t, ini, 24, () => extra + t.offsetHeight + gap + m.offsetHeight > box.clientHeight);
@@ -700,6 +718,19 @@
       const topoRow = `<div class="top-row"><span><span class="dot"></span>underscore</span><span>${esc(d.year)}</span></div>`;
       const titulo = `<div class="titulo"><div class="t">${esc(d.album)}</div><div class="m">${esc(d.artist)}</div></div>`;
       const pe = '<div class="foot-row"><span class="rot">nota faixa a faixa</span><span class="sig">underscore</span></div>';
+      if (state.capa === 't1' || state.capa === 't2') {
+        const art = `<div class="art"><div class="shadow"></div>${state.cover
+          ? `<div class="cover" style="background-image:url('${state.cover}')"></div>`
+          : '<div class="cover empty">capa do disco</div>'}</div>`;
+        const tit = `<div class="titulo">${state.barra === 'traco' ? '<div class="traco"></div>' : ''}<div class="t">${esc(d.album)}</div><div class="m">${esc(d.artist)}</div></div>`;
+        const corpo = state.capa === 't1' ? tit : `<div class="base">${tit}${big(fmt(o.value))}</div>`;
+        return `<div class="card c-capa capa-t capa-${state.capa}${pb()}" style="${vars(0)}">${fundo}
+          <div class="tag">álbum review</div>
+          <div class="top-row"><span></span><span>${esc(d.year)}</span></div>
+          ${art}${corpo}
+          <div class="foot-row"><span class="rot">nota faixa a faixa</span><span class="sig">underscore</span></div>
+        </div>`;
+      }
       if (state.capa === 'a') {
         return `<div class="card c-capa capa-a${pb()}" style="${vars(0)}">${fundo}${img('full')}
           ${big(fmt(o.value))}${titulo}
