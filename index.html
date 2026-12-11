@@ -5434,24 +5434,37 @@
         });
         q.setValueAtTime(ABAFADO(MERGULHO), t0 + MERGULHO); q.exponentialRampToValueAtTime(20000, t0 + INTRO);
       }
+      // o fim de cada música desce numa curva quadrática: começa a cair logo e chega
+      // ao silêncio sem degrau (o cosseno segurava o volume e despencava no fim).
+      // A música seguinte entra com um fade-in curto
+      const FADE_OUT = 2.2, FADE_OUT_FINAL = 3, FADE_IN = 0.25, ENTRA_ANTES = 0.35;
+      const CURVA_FADE = Float32Array.from({ length: 128 }, (_, k) => Math.pow(1 - k / 127, 2));
       // agenda intro e os três trechos a partir de t0, no contexto de áudio ac, saindo em saida.
-      // Serve à prévia (tocando) e à mixagem do vídeo (OfflineAudioContext, sem tocar)
-      function agendar(ac, saida, t0) {
+      // Serve à prévia (tocando) e à mixagem do vídeo (OfflineAudioContext, sem tocar).
+      // reforco: o ganho que devolve à 1ª música o volume que o abafado tira (ver medirReforco)
+      function agendar(ac, saida, t0, reforco = 1) {
         const clip = clipAtual(), di = duracaoIntro(), fontes = [];
         musicas.forEach((m, i) => {
           const ini = t0 + di + i * clip;
           const g = ac.createGain(); g.connect(saida);
-          g.gain.setValueAtTime(1, ini); g.gain.setValueAtTime(1, ini + clip - 0.4); g.gain.linearRampToValueAtTime(0, ini + clip);
           const comIntro = i === 0 && di;
+          // corte em J: a música seguinte sobe por baixo do fim da anterior, sem buraco de silêncio;
+          // o momento escolhido continua caindo na troca de imagem
+          const antes = !comIntro && i > 0 ? Math.min(ENTRA_ANTES, inicioTrecho(i)) : 0;
+          if (!comIntro) { g.gain.setValueAtTime(0, ini - antes); g.gain.linearRampToValueAtTime(1, ini - antes + FADE_IN + antes * 0.6); }
+          const fade = i === 2 ? FADE_OUT_FINAL : FADE_OUT;
+          g.gain.setValueCurveAtTime(CURVA_FADE, ini + clip - fade, fade);
           if (m.audio) {
             const s = ac.createBufferSource(); s.buffer = m.audio; fontes.push(s);
             if (comIntro) {
               // uma fonte só, da intro até o fim do trecho: abafada e depois limpa, sem emenda
               const f = ac.createBiquadFilter(), gi = ac.createGain(); f.type = 'lowpass'; f.Q.value = 0.8; curvaAbafado(f, t0);
-              gi.gain.setValueAtTime(0, t0); gi.gain.linearRampToValueAtTime(1, t0 + 0.12);
+              // o reforço acompanha o abafado: inteiro enquanto o filtro está fechado, e volta a 1 no mergulho
+              gi.gain.setValueAtTime(0, t0); gi.gain.linearRampToValueAtTime(reforco, t0 + 0.12);
+              gi.gain.setValueAtTime(reforco, t0 + MERGULHO); gi.gain.exponentialRampToValueAtTime(1, t0 + INTRO);
               s.connect(f); f.connect(gi); gi.connect(g);
               s.start(t0, inicioTrecho(0) - di, di + clip);
-            } else { s.connect(g); s.start(ini, inicioTrecho(i), clip); }
+            } else { s.connect(g); s.start(ini - antes, inicioTrecho(i) - antes, clip + antes); }
           } else if (m.video && ac === actx) { // plano B só na prévia: o elemento não entra na mixagem
             const v = m.video, comeco = comIntro ? t0 : ini;
             v.currentTime = comIntro ? inicioTrecho(0) - di : inicioTrecho(i);
@@ -5461,6 +5474,32 @@
           }
         });
         return fontes;
+      }
+      /* quanto o abafado tira do volume da 1ª música, medido nela mesma: renderiza
+         sem tocar o trecho da intro e o começo limpo, e compara a sonoridade
+         (o RMS depois de um filtro que pesa os agudos como o ouvido, perto da
+         ponderação K do padrão de loudness). O reforço deixa a intro ~1 dB
+         abaixo da parte limpa, sem nenhum pico passar de -1 dBFS. */
+      async function medirReforco() {
+        const m = musicas[0]; if (!duracaoIntro() || !m.audio) return 1;
+        const sr = 24000, dur = INTRO + 6;
+        const oac = new OfflineAudioContext(2, Math.ceil(dur * sr), sr);
+        const s = oac.createBufferSource(); s.buffer = m.audio;
+        const f = oac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.8; curvaAbafado(f, 0);
+        const mono = oac.createGain(); mono.channelCount = 1; mono.channelCountMode = 'explicit'; mono.channelInterpretation = 'speakers';
+        const prat = oac.createBiquadFilter(); prat.type = 'highshelf'; prat.frequency.value = 1500; prat.gain.value = 4;
+        const grave = oac.createBiquadFilter(); grave.type = 'highpass'; grave.frequency.value = 60; grave.Q.value = 0.5;
+        const junta = oac.createChannelMerger(2);
+        s.connect(f); f.connect(mono); mono.connect(junta, 0, 0); mono.connect(prat); prat.connect(grave); grave.connect(junta, 0, 1); junta.connect(oac.destination);
+        s.start(0, inicioTrecho(0) - INTRO, dur);
+        const r = await oac.startRendering(), cru = r.getChannelData(0), pesado = r.getChannelData(1);
+        const janela = (a, b) => { let q = 0, n = 0, pk = 0; for (let i = Math.floor(a * sr); i < Math.min(cru.length, Math.floor(b * sr)); i++) { q += pesado[i] * pesado[i]; n++; pk = Math.max(pk, Math.abs(cru[i])); } return { rms: Math.sqrt(q / Math.max(1, n)), pk }; };
+        const abafada = janela(0.4, MERGULHO), limpa = janela(INTRO + 0.3, dur);
+        if (abafada.rms < 1e-5 || limpa.rms < 1e-5) return 1;
+        // os golpes de abertura entram na janela abafada e escondem parte da perda: o alvo é 0,5 dB abaixo
+        const alvo = (limpa.rms / abafada.rms) * Math.pow(10, -0.5 / 20);
+        const teto = Math.max(1, 0.89 / Math.max(abafada.pk, 1e-5)); // -1 dBFS
+        return Math.max(1, Math.min(alvo, teto, 5));
       }
       function nivelAgora() {
         if (!analisador) return 0;
@@ -5482,6 +5521,7 @@
         await document.fonts.ready;
         musicas.forEach((m) => { m.tag = null; }); intro = null;
         const clip = clipAtual(), total = duracaoIntro() + clip * 3;
+        const reforco = await medirReforco();
         const t0 = ac.currentTime + 0.18;
         let rec = null; const partes = [];
         if (gravar) {
@@ -5494,7 +5534,7 @@
           rec.start(); // sem fatias: um MP4 de um bloco só
           $('salvar').disabled = true;
         }
-        const fontes = agendar(actx, mestre, t0);
+        const fontes = agendar(actx, mestre, t0, reforco);
         tocando = { fontes, rec, raf: 0 };
         $('previa').textContent = 'parar'; $('gerar').disabled = !gravar;
         if (gravar) $('gerar').textContent = 'gravando…';
@@ -5567,7 +5607,8 @@
           // 1. o som, mixado sem tocar
           msg('mixando o som…');
           const oac = new OfflineAudioContext(2, Math.ceil(total * SR), SR);
-          agendar(oac, oac.destination, 0);
+          const reforco = await medirReforco();
+          agendar(oac, oac.destination, 0, reforco);
           const som = await oac.startRendering();
           const L = som.getChannelData(0), R = som.getChannelData(1);
           let pico = 0; for (let i = 0; i < L.length; i += 7) pico = Math.max(pico, Math.abs(L[i]), Math.abs(R[i]));
@@ -5627,7 +5668,7 @@
           if (erro) throw erro;
           if (!blocos) throw new Error('o codificador de som não devolveu nada');
           muxer.finalize();
-          const diag = `som ${codecs.audio.nome.toUpperCase()}: ${blocos} blocos, pico ${(20 * Math.log10(pico)).toFixed(0)} dB${semAdts ? ', ADTS retirado' : ''}${configPropria ? ', config própria' : ''}.`;
+          const diag = `som ${codecs.audio.nome.toUpperCase()}: ${blocos} blocos, pico ${(20 * Math.log10(pico)).toFixed(0)} dB, intro +${(20 * Math.log10(reforco)).toFixed(1)} dB${semAdts ? ', ADTS retirado' : ''}${configPropria ? ', config própria' : ''}.`;
           finalizar(new Blob([muxer.target.buffer], { type: 'video/mp4' }), diag + (codecs.audio.nome === 'opus' ? ' atenção: o som saiu em Opus (este navegador não tem AAC) e o TikTok pode recusar.' : ''));
         } catch (e) {
           msg('falha ao montar o vídeo: ' + (e && e.message ? e.message : e));
