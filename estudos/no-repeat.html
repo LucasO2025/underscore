@@ -387,8 +387,8 @@
        INTRO: a capa de revista (6,2 s)
        Referências: o "Vogue challenge" (capa de revista com nome no topo e
        chamadas), as capas animadas de revista, a colagem em papel recortado e o
-       camp do ballroom: tudo no onze. Cada coisa cai com um tranco e a tela
-       treme; cada capa inunda o fundo com a sua cor. O som é só a 1ª música,
+       camp do ballroom. O que é papel é colado: desce um pouco, torto, e
+       assenta; o que é texto só sobe e aparece. Cada capa troca a cor do fundo. O som é só a 1ª música,
        abafada como se viesse do outro lado da parede; ela abre por um instante
        a cada golpe e abre de vez no mergulho. Depois que caem, as capas não param:
        balançam como foto pendurada, cada uma no seu ritmo, virando de leve
@@ -417,35 +417,38 @@
       const x0 = 60;
       return (intro = { chave, no, rp, num, l2, pos: { no: [x0, 268], rp: [x0 + no.w - 34, 288], num: [W - 70 - num.w, 482] } });
     }
-    const easeOutBack = (x) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
-    function tranco(t, t0, dur = 0.18) { if (t < t0) return null; const x = Math.min(1, (t - t0) / dur); return { s: 2.3 - 1.3 * easeOutBack(x), a: Math.min(1, x * 4) }; }
+    const easeOutBack = (x) => { const c1 = 1.1, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+    // como cada coisa entra. Papel (colagem): é colado, descendo um pouco, maior
+    // e torto, e assenta com um passo leve além. Texto: só sobe e aparece.
+    const TEXTOS = ['l1', 'l3'];
+    function tranco(t, t0, texto) {
+      if (t < t0) return null;
+      if (texto) { const e = easeOut((t - t0) / 0.45); return { s: 1, a: e, dy: 22 * (1 - e), rot: 0, e }; }
+      const x = Math.min(1, (t - t0) / 0.34), b = easeOutBack(x), e = easeOut(x);
+      return { s: 1.14 - 0.14 * b, a: Math.min(1, x * 2.5), dy: -28 * (1 - e), rot: 3.5 * (1 - e), e };
+    }
     // os papéis do título tremem "em dois", como stop-motion
     function ferver(chave, t) { const r = semente(chave + Math.floor(t * 12)); return { x: (r() - 0.5) * 4, y: (r() - 0.5) * 4, a: (r() - 0.5) * 0.01 }; }
-    function tremor(t) {
-      let amp = 0; for (const k of FORTES) { const d = t - GOLPES[k]; if (d >= 0 && d < 0.2) amp = Math.max(amp, (1 - d / 0.2) * 22); }
-      const r = semente('tremor' + Math.floor(t * 30)); return [(r() - 0.5) * 2 * amp, (r() - 0.5) * 2 * amp];
-    }
     // o balanço das capas: cada uma no seu período, como foto pendurada num varal
     function balanco(i, t) {
       const T = [3.2, 2.7, 3.6][i], f = [0, 1.9, 3.4][i], w = (2 * Math.PI) / T;
       // logo depois do tranco o balanço é maior e vai acalmando
-      const d = Math.max(0, t - GOLPES['c' + i]), solto = 1 + 2.2 * Math.exp(-d * 2.2);
-      const g = GOLPES['c' + i], pulso = t >= g && t < g + 0.6 ? Math.sin(Math.PI * (t - g) / 0.6) : 0; // incha com o golpe de som
-      return { rot: 2.2 * solto * Math.sin(w * t + f), x: 7 * Math.sin(w * 0.8 * t + f * 1.3), y: 9 * Math.sin(w * 1.1 * t + f * 0.7), giro: Math.cos(w * 0.9 * t + f), pulso };
+      const d = Math.max(0, t - GOLPES['c' + i]), solto = 1 + 0.8 * Math.exp(-d * 2.2);
+      return { rot: 2 * solto * Math.sin(w * t + f), x: 6 * Math.sin(w * 0.8 * t + f * 1.3), y: 8 * Math.sin(w * 1.1 * t + f * 0.7), giro: Math.cos(w * 0.9 * t + f), pulso: 0 };
     }
     function emCena(chave, t, cx, cy, rot, fn) {
-      const tr = tranco(t, GOLPES[chave]); if (!tr) return;
-      const f = ferver(chave, t);
-      ctx.save(); ctx.globalAlpha *= tr.a; ctx.translate(cx + f.x, cy + f.y); ctx.rotate(rot * Math.PI / 180 + f.a); ctx.scale(tr.s, tr.s); fn(); ctx.restore();
+      const texto = TEXTOS.includes(chave), tr = tranco(t, GOLPES[chave], texto); if (!tr) return;
+      const f = texto ? { x: 0, y: 0, a: 0 } : ferver(chave, t); // texto não treme: só papel tem a textura do stop-motion
+      ctx.save(); ctx.globalAlpha *= tr.a; ctx.translate(cx + f.x, cy + f.y + tr.dy); ctx.rotate((rot + tr.rot) * Math.PI / 180 + f.a); ctx.scale(tr.s, tr.s); fn(tr); ctx.restore();
     }
     // lugares na pilha, na ordem em que caem (o último fica por cima)
     const CAPAS = [{ cx: 330, cy: 760, l: 440, rot: -7 }, { cx: 690, cy: 830, l: 420, rot: 6 }, { cx: 505, cy: 1004, l: 390, rot: -3 }];
     // uma capa da intro: adesivo de borda branca, balançando; "borda" some no mergulho
     function capaIntro(i, t, borda) {
-      const c = CAPAS[i], tr = tranco(t, GOLPES['c' + i]); if (!tr) return;
+      const c = CAPAS[i], tr = tranco(t, GOLPES['c' + i], false); if (!tr) return;
       const b = balanco(i, t), l = c.l, bd = 16 * borda;
       ctx.save(); ctx.globalAlpha *= tr.a;
-      ctx.translate(c.cx + b.x, c.cy + b.y); ctx.rotate((c.rot + b.rot) * Math.PI / 180);
+      ctx.translate(c.cx + b.x, c.cy + b.y + tr.dy); ctx.rotate((c.rot + b.rot + tr.rot) * Math.PI / 180);
       const virada = 1 - 0.05 * (1 - b.giro) / 2 * borda; ctx.scale(tr.s * virada * (1 + 0.04 * b.pulso), tr.s * (1 + 0.04 * b.pulso));
       ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 40; ctx.shadowOffsetX = -14 * b.giro; ctx.shadowOffsetY = 18 + 6 * b.pulso;
       ctx.fillStyle = PAPEL; ctx.fillRect(-l / 2 - bd, -l / 2 - bd, l + 2 * bd, l + 2 * bd); ctx.restore();
@@ -464,7 +467,7 @@
       // mergulho: a câmera vai até a capa da 1ª música, que endireita e enche a tela
       const u = Math.max(0, Math.min(1, (t - MERGULHO) / (INTRO - MERGULHO))), e = u * u * u;
       const b0 = balanco(2, t), c0 = CAPAS[2], alvo = 1300 / c0.l;
-      const [sx, sy] = tremor(t), zoomLento = 1 + 0.04 * Math.max(0, Math.min(1, (t - 3.2) / 1.5));
+      const sx = 0, sy = 0, zoomLento = 1 + 0.04 * Math.max(0, Math.min(1, (t - 3.2) / 1.5));
       ctx.save();
       ctx.translate(W / 2 + sx * (1 - e), H / 2 + sy * (1 - e));
       ctx.rotate(-(c0.rot + b0.rot) * Math.PI / 180 * e);
@@ -479,14 +482,13 @@
       emCena('no', t, ax + it.no.w / 2, ay + it.no.h / 2, 0, () => colar(it.no, -it.no.w / 2, -it.no.h / 2));
       emCena('repeat', t, bx + it.rp.w / 2, by + it.rp.h / 2, 0, () => colar(it.rp, -it.rp.w / 2, -it.rp.h / 2));
       emCena('num', t, nx + it.num.w / 2, ny + it.num.h / 2, 0, () => colar(it.num, -it.num.w / 2, -it.num.h / 2));
-      emCena('l1', t, 64, 1340, 0, () => { ctx.font = '400 132px Anton'; ctx.fillStyle = musicas[0].cor.dom; ctx.fillText('3 MÚSICAS', 9, 9); ctx.fillStyle = PAPEL; ctx.fillText('3 MÚSICAS', 0, 0); });
+      emCena('l1', t, 64, 1340, 0, (tr) => { const o = 9 * tr.e; ctx.font = '400 132px Anton'; ctx.fillStyle = musicas[0].cor.dom; ctx.fillText('3 MÚSICAS', o, o); ctx.fillStyle = PAPEL; ctx.fillText('3 MÚSICAS', 0, 0); });
       emCena('l2', t, 64 + it.l2.w / 2, 1360 + it.l2.h / 2, 0, () => colar(it.l2, -it.l2.w / 2, -it.l2.h / 2));
       emCena('l3', t, 70, 1506, 0, () => { ctx.font = 'italic 500 58px "Source Serif 4"'; ctx.fillStyle = PAPEL; ctx.fillText('e não saíram do repeat', 0, 0); });
       // a capa de cima (a 1ª música) não some no mergulho: perde a borda e o balanço
       ctx.globalAlpha = 1;
       capaIntro(2, t, 1 - e);
       ctx.restore();
-      for (let i = 0; i < 3; i++) { const d = t - GOLPES['c' + i]; if (d >= 0 && d < 0.07) { ctx.fillStyle = `rgba(255,255,255,${0.5 * (1 - d / 0.07)})`; ctx.fillRect(0, 0, W, H); } }
     }
 
     /* =========================================================
@@ -543,7 +545,7 @@
     function curvaAbafado(f, t0) {
       const q = f.frequency; q.cancelScheduledValues(0); q.setValueAtTime(ABAFADO(0), t0);
       FORTES.map((k) => GOLPES[k]).sort((a, b) => a - b).forEach((g) => {
-        q.setValueAtTime(ABAFADO(g), t0 + g); q.linearRampToValueAtTime(1800, t0 + g + 0.02); q.exponentialRampToValueAtTime(ABAFADO(g + 0.2), t0 + g + 0.2);
+        q.setValueAtTime(ABAFADO(g), t0 + g); q.linearRampToValueAtTime(1100, t0 + g + 0.03); q.exponentialRampToValueAtTime(ABAFADO(g + 0.2), t0 + g + 0.2);
       });
       q.setValueAtTime(ABAFADO(MERGULHO), t0 + MERGULHO); q.exponentialRampToValueAtTime(20000, t0 + INTRO);
     }
