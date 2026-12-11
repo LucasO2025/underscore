@@ -13,7 +13,7 @@
   <!--
     ESTUDO, não produção. "no repeat": três músicas que ouvi pela primeira vez
     na semana, ~18 s de cada, num vídeo 9:16 com o som dentro. Abre com a
-    intro "capa de revista" (5,35 s); o player é a capa desfocada de fundo com o
+    intro "capa de revista" (6,2 s); o player é a capa desfocada de fundo com o
     vinil girando (B+C), e a barra virou a waveform real do trecho.
 
     Feito para rodar no iPhone, no Safari, sem PC:
@@ -78,7 +78,7 @@
       <div class="geral">
         <label class="campo"><span>Edição nº</span><input type="number" id="edicao" min="1" max="999" value="1"></label>
         <label class="campo"><span>Segundos por música</span><input type="number" id="clip" min="12" max="25" value="18"></label>
-        <label class="campo" style="grid-column: 1 / -1; display:flex; gap:10px; align-items:center;"><input type="checkbox" id="intro" checked style="width:22px;height:22px;"><span>Intro: a capa de revista (5,4 s)</span></label>
+        <label class="campo" style="grid-column: 1 / -1; display:flex; gap:10px; align-items:center;"><input type="checkbox" id="intro" checked style="width:22px;height:22px;"><span>Intro: a capa de revista (6,2 s)</span></label>
         <label class="campo" style="grid-column: 1 / -1;"><span>Visual (estudo)</span>
           <select id="visual">
             <option value="bc" selected>B+C · capa de fundo com o vinil</option>
@@ -283,7 +283,7 @@
     const BARRAS = 60;
     // onde o trecho começa na gravação. Na 1ª música com intro, a subida usa os
     // segundos de antes do trecho; se a gravação não tiver esse respiro, o trecho anda
-    const SUBIDA = 2.1;
+    const SUBIDA = 2.6; // da 1ª chamada até o fim da intro
     const inicioTrecho = (i) => (i === 0 && duracaoIntro() ? Math.max(musicas[0].offset, SUBIDA) : musicas[i].offset);
     function picos(i, clip) {
       const m = musicas[i], off = inicioTrecho(i);
@@ -354,13 +354,13 @@
       capaEm(m, cx - cl / 2, cy - cl / 2, cl);
 
       ctx.save(); ctx.globalAlpha = resto;
-      // título; abaixo, artista (mono) e álbum (itálico)
+      // título; abaixo, álbum (itálico) e artista (mono)
       const fT = (n) => `800 ${n}px "Bricolage Grotesque"`;
       const tt = caber(m.titulo, fT, COL.w, 66, 38); ctx.font = fT(tt); ctx.fillStyle = p.fg;
       ctx.fillText(m.titulo, COL.x, 1140);
+      if (m.album) { const fA = (n) => `italic 400 ${n}px "Source Serif 4"`; ctx.font = fA(caber(m.album, fA, COL.w, 36, 24)); ctx.fillStyle = 'rgba(244,241,234,.88)'; ctx.fillText(m.album, COL.x, 1192); }
       ctx.font = '500 23px "JetBrains Mono"'; ctx.fillStyle = 'rgba(244,241,234,.7)';
-      espacado(m.artista.toUpperCase(), COL.x, 1188, 4.5);
-      if (m.album) { const fA = (n) => `italic 400 ${n}px "Source Serif 4"`; ctx.font = fA(caber(m.album, fA, COL.w, 36, 24)); ctx.fillStyle = 'rgba(244,241,234,.88)'; ctx.fillText(m.album, COL.x, 1236); }
+      espacado(m.artista.toUpperCase(), COL.x, m.album ? 1236 : 1188, 4.5);
 
       // waveform do trecho: o que já tocou fica claro, o resto apagado
       const ini = seg(m.comeca) ?? 0, tot = seg(m.duracao);
@@ -384,7 +384,7 @@
     }
 
     /* =========================================================
-       INTRO: a capa de revista (5,35 s)
+       INTRO: a capa de revista (6,2 s)
        Referências: o "Vogue challenge" (capa de revista com nome no topo e
        chamadas), as capas animadas de revista, a colagem em papel recortado e o
        camp do ballroom: tudo no onze. Cada coisa cai com um tranco, a tela
@@ -395,13 +395,15 @@
        mergulha na capa da 1ª música até ela encher a tela, e é dali que o
        player nasce.
        ========================================================= */
-    const INTRO = 5.35, MERGULHO = 4.75;
-    const GOLPES = { apresenta: 0.02, no: 0.35, repeat: 0.62, num: 0.9, c0: 1.25, c1: 1.95, c2: 2.65, l1: 3.25, l2: 3.5, l3: 3.75, barras: 3.95 };
-    const FORTES = ['no', 'repeat', 'num', 'c0', 'c1', 'c2'], LEVES = ['l1', 'l2', 'l3'];
+    const INTRO = 6.2, MERGULHO = 5.6;
+    const GOLPES = { apresenta: 0.02, no: 0.78, repeat: 1.03, num: 1.28, c0: 1.62, c1: 2.3, c2: 2.98, l1: 3.6, l2: 3.85, l3: 4.1 };
+    const FORTES = ['no', 'repeat', 'num', 'c0', 'c1', 'c2'];
+    const LETRA = 0.028; // ritmo da digitação do "_underscore apresenta"
+    // a ordem em que as capas caem: a última a cair fica por cima e é a 1ª música
+    // do vídeo, então o mergulho entra nela sem ela pular para a frente
+    const ORDEM = [2, 1, 0];
     const duracaoIntro = () => ($('intro').checked ? INTRO : 0);
     let intro = null;
-    function semana(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const dia = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dia);
-      const a = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - a) / 864e5 + 1) / 7); }
     function montarIntro() {
       const ed = edicaoAtual(), [p0, p1, p2] = musicas.map((m) => m.cor);
       const chave = 'capa-revista-' + ed + musicas.map((m) => m.cor.dom).join('');
@@ -411,12 +413,8 @@
         if (no.w + rp.w - 34 <= 960 || tn < 90) break; tn -= 8; tr -= 9; }
       const num = papel({ linhas: ['#' + String(ed).padStart(2, '0')], fonte: 'mono', tam: 84, rot: -8, cor: inverso(p2), chave: chave + 'n' });
       const l2 = papel({ linhas: ['QUE OUVI PELA 1ª VEZ'], fonte: 'bricolage', tam: 46, rot: 2, cor: p2, chave: chave + 'l2' });
-      const hoje = new Date(), cb = document.createElement('canvas'); cb.width = 150; cb.height = 120; const g = cb.getContext('2d');
-      g.fillStyle = PAPEL; g.fillRect(0, 0, 150, 120); g.fillStyle = '#111'; const r = semente(chave + 'barras');
-      for (let x = 10; x < 140;) { const w = 1 + Math.floor(r() * 4); if (r() > 0.42) g.fillRect(x, 10, w, 74); x += w + 1 + Math.floor(r() * 2); }
-      g.font = '700 13px "JetBrains Mono"'; g.fillText(`SEM ${semana(hoje)} · ${String(hoje.getFullYear())}`, 12, 104);
       const x0 = 60;
-      return (intro = { chave, no, rp, num, l2, barras: cb, pos: { no: [x0, 232], rp: [x0 + no.w - 34, 252], num: [W - 70 - num.w, 446] } });
+      return (intro = { chave, no, rp, num, l2, pos: { no: [x0, 268], rp: [x0 + no.w - 34, 288], num: [W - 70 - num.w, 482] } });
     }
     const easeOutBack = (x) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
     function tranco(t, t0, dur = 0.18) { if (t < t0) return null; const x = Math.min(1, (t - t0) / dur); return { s: 2.3 - 1.3 * easeOutBack(x), a: Math.min(1, x * 4) }; }
@@ -439,7 +437,8 @@
       const f = ferver(chave, t);
       ctx.save(); ctx.globalAlpha *= tr.a; ctx.translate(cx + f.x, cy + f.y); ctx.rotate(rot * Math.PI / 180 + f.a); ctx.scale(tr.s, tr.s); fn(); ctx.restore();
     }
-    const CAPAS = [{ cx: 330, cy: 742, l: 440, rot: -7 }, { cx: 690, cy: 820, l: 420, rot: 6 }, { cx: 500, cy: 1040, l: 390, rot: -3 }];
+    // lugares na pilha, na ordem em que caem (o último fica por cima)
+    const CAPAS = [{ cx: 330, cy: 760, l: 440, rot: -7 }, { cx: 690, cy: 830, l: 420, rot: 6 }, { cx: 505, cy: 1004, l: 390, rot: -3 }];
     // uma capa da intro: adesivo de borda branca, balançando; "borda" some no mergulho
     function capaIntro(i, t, borda) {
       const c = CAPAS[i], tr = tranco(t, GOLPES['c' + i]); if (!tr) return;
@@ -449,21 +448,21 @@
       const virada = 1 - 0.05 * (1 - b.giro) / 2 * borda; ctx.scale(tr.s * virada * (1 + 0.04 * b.pulso), tr.s * (1 + 0.04 * b.pulso));
       ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 40; ctx.shadowOffsetX = -14 * b.giro; ctx.shadowOffsetY = 18 + 6 * b.pulso;
       ctx.fillStyle = PAPEL; ctx.fillRect(-l / 2 - bd, -l / 2 - bd, l + 2 * bd, l + 2 * bd); ctx.restore();
-      capaEm(musicas[i], -l / 2, -l / 2, l);
+      capaEm(musicas[ORDEM[i]], -l / 2, -l / 2, l);
       // brilho de papel fotográfico que corre quando a capa vira
       const px = b.giro * l * 0.8, br = ctx.createLinearGradient(px - l * 0.5, -l / 2, px + l * 0.5, l / 2);
       br.addColorStop(0, 'rgba(255,255,255,0)'); br.addColorStop(0.5, `rgba(255,255,255,${0.1 + 0.06 * Math.abs(b.giro)})`); br.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = br; ctx.fillRect(-l / 2, -l / 2, l, l);
       ctx.restore();
     }
-    function corFimIntro() { let fundo = '#0b0a09'; for (let i = 0; i < 3; i++) if (INTRO >= GOLPES['c' + i]) fundo = musicas[i].cor.vivo; return fundo; }
+    const corFimIntro = () => musicas[ORDEM[2]].cor.vivo;
     function desenharIntro(t) {
       const it = montarIntro();
-      let fundo = '#0b0a09'; for (let i = 0; i < 3; i++) if (t >= GOLPES['c' + i]) fundo = musicas[i].cor.vivo;
+      let fundo = '#0b0a09'; for (let i = 0; i < 3; i++) if (t >= GOLPES['c' + i]) fundo = musicas[ORDEM[i]].cor.vivo;
       ctx.fillStyle = fundo; ctx.fillRect(0, 0, W, H); ctx.drawImage(pontos, 0, 0); comGrao(0.7);
       // mergulho: a câmera vai até a capa da 1ª música, que endireita e enche a tela
       const u = Math.max(0, Math.min(1, (t - MERGULHO) / (INTRO - MERGULHO))), e = u * u * u;
-      const b0 = balanco(0, t), c0 = CAPAS[0], alvo = 1300 / c0.l;
+      const b0 = balanco(2, t), c0 = CAPAS[2], alvo = 1300 / c0.l;
       const [sx, sy] = tremor(t), zoomLento = 1 + 0.04 * Math.max(0, Math.min(1, (t - 3.2) / 1.5));
       ctx.save();
       ctx.translate(W / 2 + sx * (1 - e), H / 2 + sy * (1 - e));
@@ -472,22 +471,19 @@
       ctx.translate(-(W / 2 + (c0.cx + b0.x - W / 2) * e), -(H / 2 + (c0.cy + b0.y - H / 2) * e));
 
       ctx.globalAlpha = 1 - e;
-      const txt = '_UNDERSCORE APRESENTA', n = Math.floor(Math.max(0, t - GOLPES.apresenta) / 0.016);
-      ctx.font = '700 24px "JetBrains Mono"'; ctx.fillStyle = PAPEL; espacado(txt.slice(0, n), 64, 214, 5);
-      if (e === 0) capaIntro(0, t, 1); // a 1ª capa fica embaixo das outras na pilha…
-      capaIntro(1, t, 1); capaIntro(2, t, 1);
+      const txt = '_UNDERSCORE APRESENTA', n = Math.floor(Math.max(0, t - GOLPES.apresenta) / LETRA);
+      ctx.font = '700 24px "JetBrains Mono"'; ctx.fillStyle = PAPEL; espacado(txt.slice(0, n), 64, 196, 5);
+      capaIntro(0, t, 1); capaIntro(1, t, 1);
       const [ax, ay] = it.pos.no, [bx, by] = it.pos.rp, [nx, ny] = it.pos.num;
       emCena('no', t, ax + it.no.w / 2, ay + it.no.h / 2, 0, () => colar(it.no, -it.no.w / 2, -it.no.h / 2));
       emCena('repeat', t, bx + it.rp.w / 2, by + it.rp.h / 2, 0, () => colar(it.rp, -it.rp.w / 2, -it.rp.h / 2));
       emCena('num', t, nx + it.num.w / 2, ny + it.num.h / 2, 0, () => colar(it.num, -it.num.w / 2, -it.num.h / 2));
-      emCena('l1', t, 64, 1326, 0, () => { ctx.font = '400 132px Anton'; ctx.fillStyle = musicas[0].cor.dom; ctx.fillText('3 MÚSICAS', 9, 9); ctx.fillStyle = PAPEL; ctx.fillText('3 MÚSICAS', 0, 0); });
-      emCena('l2', t, 64 + it.l2.w / 2, 1346 + it.l2.h / 2, 0, () => colar(it.l2, -it.l2.w / 2, -it.l2.h / 2));
-      emCena('l3', t, 70, 1494, 0, () => { ctx.font = 'italic 500 58px "Source Serif 4"'; ctx.fillStyle = PAPEL; ctx.fillText('e não saíram do repeat', 0, 0); });
-      if (t >= GOLPES.barras) { const x = Math.min(1, (t - GOLPES.barras) / 0.22), ee = 1 - Math.pow(1 - x, 3);
-        ctx.save(); ctx.translate(900 - 150 + (1 - ee) * 260, 1300); ctx.rotate(0.03); ctx.drawImage(it.barras, 0, 0); ctx.restore(); }
-      // …e sobe para a frente no mergulho, perdendo a borda e o balanço
+      emCena('l1', t, 64, 1340, 0, () => { ctx.font = '400 132px Anton'; ctx.fillStyle = musicas[0].cor.dom; ctx.fillText('3 MÚSICAS', 9, 9); ctx.fillStyle = PAPEL; ctx.fillText('3 MÚSICAS', 0, 0); });
+      emCena('l2', t, 64 + it.l2.w / 2, 1360 + it.l2.h / 2, 0, () => colar(it.l2, -it.l2.w / 2, -it.l2.h / 2));
+      emCena('l3', t, 70, 1506, 0, () => { ctx.font = 'italic 500 58px "Source Serif 4"'; ctx.fillStyle = PAPEL; ctx.fillText('e não saíram do repeat', 0, 0); });
+      // a capa de cima (a 1ª música) não some no mergulho: perde a borda e o balanço
       ctx.globalAlpha = 1;
-      if (e > 0) capaIntro(0, t, 1 - e);
+      capaIntro(2, t, 1 - e);
       ctx.restore();
       for (let i = 0; i < 3; i++) { const d = t - GOLPES['c' + i]; if (d >= 0 && d < 0.07) { ctx.fillStyle = `rgba(255,255,255,${0.5 * (1 - d / 0.07)})`; ctx.fillRect(0, 0, W, H); } }
     }
@@ -539,35 +535,49 @@
       m.offset = Math.min(m.offset, Math.max(0, m.dur - clipAtual()));
       renderForm(); msg(`música ${i + 1}: som carregado (${m.dur.toFixed(1)} s)${m.audio ? '' : ' · waveform aproximada'}`);
     }
-    // sons da intro, sintetizados: batida (seno que despenca), estalo e subida de ruído
+    // sons da intro: fita rasgando, papel assentando e teclas, feitos de ruído recortado
     let ruido = null;
     function ruidoBuf() { if (ruido) return ruido; const n = actx.sampleRate * 2; ruido = actx.createBuffer(1, n, actx.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return ruido; }
-    function batida(quando, forca) {
-      const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine';
-      o.frequency.setValueAtTime(150, quando); o.frequency.exponentialRampToValueAtTime(42, quando + 0.14);
-      g.gain.setValueAtTime(0.0001, quando); g.gain.exponentialRampToValueAtTime(0.95 * forca, quando + 0.006); g.gain.exponentialRampToValueAtTime(0.001, quando + 0.3);
-      o.connect(g); g.connect(mestre); o.start(quando); o.stop(quando + 0.32);
-      const s = actx.createBufferSource(), f = actx.createBiquadFilter(), gs = actx.createGain(); s.buffer = ruidoBuf(); f.type = 'highpass'; f.frequency.value = 2500;
-      gs.gain.setValueAtTime(0.35 * forca, quando); gs.gain.exponentialRampToValueAtTime(0.001, quando + 0.05);
-      s.connect(f); f.connect(gs); gs.connect(mestre); s.start(quando); s.stop(quando + 0.06);
+    // fita rasgando: estalos curtos e irregulares (a cola soltando) sobre um chiado baixo
+    function fitaBuf(chave, dur) {
+      const sr = actx.sampleRate, n = Math.floor(sr * dur), b = actx.createBuffer(1, n, sr), d = b.getChannelData(0), r = semente('fita' + chave);
+      const env = (x) => Math.min(1, x / 0.025) * Math.min(1, (dur - x) / 0.07);
+      for (let x = 0; x < dur;) {
+        const i0 = Math.floor(x * sr), len = Math.floor(sr * (0.0003 + r() * 0.0011)), amp = (0.2 + r() * 0.8) * env(x);
+        for (let k = 0; k < len && i0 + k < n; k++) d[i0 + k] += (r() * 2 - 1) * amp * Math.exp(-k / (len * 0.35));
+        x += 0.0009 + r() * r() * 0.0055;
+      }
+      for (let i = 0; i < n; i++) d[i] += (r() * 2 - 1) * 0.07 * env(i / sr);
+      return b;
     }
-    function subida(de, ate) {
-      const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); s.buffer = ruidoBuf(); s.loop = true;
-      f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(300, de); f.frequency.exponentialRampToValueAtTime(7000, ate);
-      g.gain.setValueAtTime(0.0001, de); g.gain.linearRampToValueAtTime(0.14, ate - 0.02); g.gain.linearRampToValueAtTime(0, ate);
-      s.connect(f); f.connect(g); g.connect(mestre); s.start(de); s.stop(ate + 0.02);
+    function fita(quando, forca, chave, dur = 0.22) {
+      const s = actx.createBufferSource(), hp = actx.createBiquadFilter(), pk = actx.createBiquadFilter(), g = actx.createGain();
+      s.buffer = fitaBuf(chave, dur); s.playbackRate.value = 0.88 + semente('v' + chave)() * 0.28;
+      hp.type = 'highpass'; hp.frequency.value = 650; pk.type = 'peaking'; pk.frequency.value = 2400; pk.gain.value = 5; pk.Q.value = 0.9;
+      g.gain.value = 0.6 * forca; s.connect(hp); hp.connect(pk); pk.connect(g); g.connect(mestre); s.start(quando);
+    }
+    // o papel assentando: um toque curto e abafado
+    function tapa(quando, forca, chave) {
+      const s = actx.createBufferSource(), lp = actx.createBiquadFilter(), g = actx.createGain(); s.buffer = ruidoBuf();
+      lp.type = 'lowpass'; lp.frequency.value = 1000; lp.Q.value = 0.7;
+      g.gain.setValueAtTime(0.0001, quando); g.gain.exponentialRampToValueAtTime(0.6 * forca, quando + 0.004); g.gain.exponentialRampToValueAtTime(0.001, quando + 0.085);
+      s.connect(lp); lp.connect(g); g.connect(mestre); s.start(quando, semente('t' + chave)() * 1.5, 0.1);
     }
     // agenda intro e os três trechos a partir de t0 (tempo do AudioContext)
     function agendar(t0) {
       const clip = clipAtual(), di = duracaoIntro(), fontes = [];
       if (di) {
-        FORTES.forEach((k) => batida(t0 + GOLPES[k], 1)); LEVES.forEach((k) => batida(t0 + GOLPES[k], 0.45));
-        // máquina de escrever no "_underscore apresenta": o vídeo não abre mudo
-        for (let k = 0; k < 11; k++) { const q = t0 + GOLPES.apresenta + k * 0.032;
-          const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); s.buffer = ruidoBuf(); f.type = 'bandpass'; f.frequency.value = 3200 + (k % 3) * 600; f.Q.value = 2;
-          g.gain.setValueAtTime(0.5, q); g.gain.exponentialRampToValueAtTime(0.001, q + 0.022); s.connect(f); f.connect(g); g.connect(mestre); s.start(q, Math.random(), 0.03); }
-        // trailer: quando a capa cai, um golpe daquela música
-        musicas.forEach((m, i) => { if (!m.audio) return; const q = t0 + GOLPES['c' + i];
+        // cada papel é arrancado da fita e assenta; as chamadas de texto só assentam
+        FORTES.forEach((k) => { fita(t0 + GOLPES[k] - 0.2, 1, k); tapa(t0 + GOLPES[k], 1, k); });
+        fita(t0 + GOLPES.l2 - 0.14, 0.6, 'l2', 0.14); ['l1', 'l2', 'l3'].forEach((k) => tapa(t0 + GOLPES[k], 0.5, k));
+        // máquina de escrever: só algumas teclas, no ritmo da digitação
+        [0, 3, 7, 12, 15, 19].forEach((idx, k) => { const q = t0 + GOLPES.apresenta + idx * LETRA + (k % 2) * 0.012;
+          const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); s.buffer = ruidoBuf(); f.type = 'bandpass'; f.frequency.value = 2600 + (k % 3) * 500; f.Q.value = 1.6;
+          g.gain.setValueAtTime(0.55, q); g.gain.exponentialRampToValueAtTime(0.001, q + 0.03); s.connect(f); f.connect(g); g.connect(mestre); s.start(q, semente('tecla' + k)() * 1.5, 0.04);
+          const o = actx.createBufferSource(), lp = actx.createBiquadFilter(), go = actx.createGain(); o.buffer = ruidoBuf(); lp.type = 'lowpass'; lp.frequency.value = 380;
+          go.gain.setValueAtTime(0.4, q); go.gain.exponentialRampToValueAtTime(0.001, q + 0.045); o.connect(lp); lp.connect(go); go.connect(mestre); o.start(q, semente('baque' + k)() * 1.5, 0.05); });
+        // trailer: quando cada capa cai, um golpe daquela música
+        ORDEM.forEach((i, lugar) => { const m = musicas[i]; if (!m.audio) return; const q = t0 + GOLPES['c' + lugar];
           const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = m.audio; s.connect(g); g.connect(mestre);
           g.gain.setValueAtTime(0, q); g.gain.linearRampToValueAtTime(0.9, q + 0.02); g.gain.setValueAtTime(0.9, q + 0.5); g.gain.linearRampToValueAtTime(0, q + 0.6);
           s.start(q, Math.min(inicioTrecho(i) + clip * 0.45, Math.max(0, m.dur - 0.7)), 0.6); fontes.push(s); });
@@ -578,7 +588,6 @@
           f.type = 'lowpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(220, q); f.frequency.exponentialRampToValueAtTime(16000, t0 + INTRO);
           g.gain.setValueAtTime(0, q); g.gain.linearRampToValueAtTime(0.55, q + 0.25); g.gain.linearRampToValueAtTime(1, t0 + INTRO - 0.03); g.gain.linearRampToValueAtTime(0, t0 + INTRO);
           s.connect(f); f.connect(g); g.connect(mestre); s.start(q, inicioTrecho(0) - SUBIDA, SUBIDA); fontes.push(s); }
-        subida(t0 + GOLPES.l1, t0 + INTRO);
       }
       musicas.forEach((m, i) => {
         const ini = t0 + di + i * clip;
