@@ -1993,7 +1993,7 @@
         <div class="nr-msg" id="nr-msg"></div>
       </div>
       <div class="nr-form">
-        <p class="nr-nota">Grave a tela do Spotify, uma gravação por música, começando um pouco antes do momento que te pegou. A 1ª precisa de uns 7 s antes do momento: ela toca abafada por baixo da intro. Suba as gravações e as capas e gere. Mantenha a tela ligada e o Safari aberto enquanto grava.</p>
+        <p class="nr-nota">Grave a tela do Spotify, uma gravação por música, começando um pouco antes do momento que te pegou. A 1ª precisa de uns 7 s antes do momento (ela toca abafada por baixo da intro); a 2ª e a 3ª, uns 3 s (elas entram por baixo do fim da anterior). Suba as gravações e as capas e gere. Mantenha a tela ligada e o Safari aberto enquanto grava.</p>
         <div class="nr-geral">
           <label class="nr-campo"><span>Edição nº</span><input type="number" id="nr-edicao" min="1" max="999" value="1"></label>
           <label class="nr-campo"><span>Segundos por música</span><input type="number" id="nr-clip" min="12" max="25" value="18"></label>
@@ -4954,6 +4954,10 @@
          DADOS
          ========================================================= */
       const W = 1080, H = 1920;
+      // margem lateral: no iPhone o TikTok amplia o 9:16 para encher a tela e corta de 50 a 100 px
+      // de cada lado; nada que precise ser lido fica a menos de 140 px da borda
+      const MARGEM = 140;
+      const FRANJA = 20; // a franja rasgada e a sombra dos papéis passam ~20 px da posição nominal
       const PAPEL = '#F4F1EA';
       const EXEMPLO = [
         { titulo: 'Título da primeira', artista: 'Artista', album: 'Álbum', comeca: '1:12', duracao: '3:43' },
@@ -5072,7 +5076,7 @@
         const a = papel({ linhas: ['NO'], fonte: 'bricolage', tam: 76, rot: -4, cor, chave });
         const b = papel({ linhas: ['REPEAT'], fonte: 'anton', tam: 88, rot: 2, cor, chave: chave + 'b' });
         const n = papel({ linhas: ['#' + String(edicao).padStart(2, '0')], fonte: 'mono', tam: 46, rot: -6, cor: inverso(cor), chave: chave + 'n' });
-        const x0 = 84, y0 = 196;
+        const x0 = MARGEM + FRANJA, y0 = 196;
         return [{ p: a, x: x0, y: y0 }, { p: b, x: x0 + a.w - 14, y: y0 + 20 }, { p: n, x: x0 + a.w + b.w - 10, y: y0 + 4 }];
       }
       const colar = (pe, x, y) => ctx.drawImage(pe.c, Math.round(x + pe.w / 2 - pe.CW / 2), Math.round(y + pe.h / 2 - pe.CH / 2));
@@ -5186,9 +5190,9 @@
         for (const { p: pe, x, y } of m.tag) colar(pe, x, y);
         ctx.textBaseline = 'alphabetic';
         ctx.font = '400 118px Anton'; const num = String(i + 1).padStart(2, '0');
-        const nx = W - 80 - ctx.measureText(num).width;
+        const nx = W - MARGEM - ctx.measureText(num).width;
         ctx.fillStyle = p.dom; ctx.fillText(num, nx + 8, 322 + 8); ctx.fillStyle = p.fg; ctx.fillText(num, nx, 322);
-        ctx.font = '500 20px "JetBrains Mono"'; ctx.fillStyle = 'rgba(244,241,234,.55)'; espacado('DE 03', W - 80, 356, 4, 'right');
+        ctx.font = '500 20px "JetBrains Mono"'; ctx.fillStyle = 'rgba(244,241,234,.55)'; espacado('DE 03', W - MARGEM, 356, 4, 'right');
         ctx.restore();
 
         // capa (na entrada, sai da tela cheia para o lugar dela)
@@ -5269,11 +5273,11 @@
         if (intro && intro.chave === chave) return intro;
         let tn = 150, tr = 178, no, rp;
         for (;;) { no = papel({ linhas: ['NO'], fonte: 'bricolage', tam: tn, rot: -5, cor: p0, chave }); rp = papel({ linhas: ['REPEAT'], fonte: 'anton', tam: tr, rot: 3, cor: p1, chave: chave + 'r' });
-          if (no.w + rp.w - 34 <= 960 || tn < 90) break; tn -= 8; tr -= 9; }
+          if (no.w + rp.w - 34 <= W - 2 * (MARGEM + FRANJA) || tn < 90) break; tn -= 8; tr -= 9; }
         const num = papel({ linhas: ['#' + String(ed).padStart(2, '0')], fonte: 'mono', tam: 84, rot: -8, cor: inverso(p2), chave: chave + 'n' });
         const l2 = papel({ linhas: ['QUE OUVI PELA 1ª VEZ'], fonte: 'bricolage', tam: 46, rot: 2, cor: p2, chave: chave + 'l2' });
-        const x0 = 60;
-        return (intro = { chave, no, rp, num, l2, pos: { no: [x0, 268], rp: [x0 + no.w - 34, 288], num: [W - 70 - num.w, 482] } });
+        const x0 = MARGEM + FRANJA;
+        return (intro = { chave, no, rp, num, l2, pos: { no: [x0, 268], rp: [x0 + no.w - 34, 288], num: [W - MARGEM - FRANJA - num.w, 482] } });
       }
       const easeOutBack = (x) => { const c1 = 1.1, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
       // como cada coisa entra. Papel (colagem): é colado, descendo um pouco, maior
@@ -5300,7 +5304,8 @@
         ctx.save(); ctx.globalAlpha *= tr.a; ctx.translate(cx + f.x, cy + f.y + tr.dy); ctx.rotate((rot + tr.rot) * Math.PI / 180 + f.a); ctx.scale(tr.s, tr.s); fn(tr); ctx.restore();
       }
       // lugares na pilha, na ordem em que caem (o último fica por cima)
-      const CAPAS = [{ cx: 330, cy: 760, l: 440, rot: -7 }, { cx: 690, cy: 830, l: 420, rot: 6 }, { cx: 505, cy: 1004, l: 390, rot: -3 }];
+      // a quina mais aberta de cada capa (já girada, com a borda) fica a MARGEM da lateral
+      const CAPAS = [{ cx: 400, cy: 760, l: 430, rot: -7 }, { cx: 688, cy: 830, l: 410, rot: 6 }, { cx: 520, cy: 962, l: 390, rot: -3 }];
       // uma capa da intro: adesivo de borda branca, balançando; "borda" some no mergulho
       function capaIntro(i, t, borda) {
         const c = CAPAS[i], tr = tranco(t, GOLPES['c' + i], false); if (!tr) return;
@@ -5334,15 +5339,15 @@
 
         ctx.globalAlpha = 1 - e;
         const txt = '_UNDERSCORE APRESENTA', n = Math.floor(Math.max(0, t - GOLPES.apresenta) / LETRA);
-        ctx.font = '700 24px "JetBrains Mono"'; ctx.fillStyle = PAPEL; espacado(txt.slice(0, n), 64, 196, 5);
+        ctx.font = '700 24px "JetBrains Mono"'; ctx.fillStyle = PAPEL; espacado(txt.slice(0, n), MARGEM + FRANJA, 196, 5);
         capaIntro(0, t, 1); capaIntro(1, t, 1);
         const [ax, ay] = it.pos.no, [bx, by] = it.pos.rp, [nx, ny] = it.pos.num;
         emCena('no', t, ax + it.no.w / 2, ay + it.no.h / 2, 0, () => colar(it.no, -it.no.w / 2, -it.no.h / 2));
         emCena('repeat', t, bx + it.rp.w / 2, by + it.rp.h / 2, 0, () => colar(it.rp, -it.rp.w / 2, -it.rp.h / 2));
         emCena('num', t, nx + it.num.w / 2, ny + it.num.h / 2, 0, () => colar(it.num, -it.num.w / 2, -it.num.h / 2));
-        emCena('l1', t, 64, 1340, 0, (tr) => { const o = 9 * tr.e; ctx.font = '400 132px Anton'; ctx.fillStyle = musicas[0].cor.dom; ctx.fillText('3 MÚSICAS', o, o); ctx.fillStyle = PAPEL; ctx.fillText('3 MÚSICAS', 0, 0); });
-        emCena('l2', t, 64 + it.l2.w / 2, 1360 + it.l2.h / 2, 0, () => colar(it.l2, -it.l2.w / 2, -it.l2.h / 2));
-        emCena('l3', t, 70, 1506, 0, () => { ctx.font = 'italic 500 58px "Source Serif 4"'; ctx.fillStyle = PAPEL; ctx.fillText('e não saíram do repeat', 0, 0); });
+        emCena('l1', t, MARGEM + FRANJA, 1340, 0, (tr) => { const o = 9 * tr.e; ctx.font = '400 132px Anton'; ctx.fillStyle = musicas[0].cor.dom; ctx.fillText('3 MÚSICAS', o, o); ctx.fillStyle = PAPEL; ctx.fillText('3 MÚSICAS', 0, 0); });
+        emCena('l2', t, MARGEM + FRANJA + it.l2.w / 2, 1360 + it.l2.h / 2, 0, () => colar(it.l2, -it.l2.w / 2, -it.l2.h / 2));
+        emCena('l3', t, MARGEM + FRANJA, 1506, 0, () => { ctx.font = 'italic 500 58px "Source Serif 4"'; ctx.fillStyle = PAPEL; ctx.fillText('e não saíram do repeat', 0, 0); });
         // a capa de cima (a 1ª música) não some no mergulho: perde a borda e o balanço
         ctx.globalAlpha = 1;
         capaIntro(2, t, 1 - e);
@@ -5426,19 +5431,23 @@
       }
       // a curva do abafado na intro: fechado e quente, um golpe de abertura quando
       // cada papel cai, e no mergulho abre de vez, na hora em que a música entra limpa
-      const ABAFADO = (t) => 300 + 450 * Math.min(1, t / MERGULHO);
+      // alto-falante de celular quase não toca abaixo de ~300 Hz: o abafado mora entre 900 e 1600 Hz,
+      // sem os agudos (continua "do outro lado da parede") mas audível desde o primeiro quadro
+      const ABAFADO = (t) => 900 + 700 * Math.min(1, t / MERGULHO);
       function curvaAbafado(f, t0) {
         const q = f.frequency; q.cancelScheduledValues(0); q.setValueAtTime(ABAFADO(0), t0);
         FORTES.map((k) => GOLPES[k]).sort((a, b) => a - b).forEach((g) => {
-          q.setValueAtTime(ABAFADO(g), t0 + g); q.linearRampToValueAtTime(1100, t0 + g + 0.03); q.exponentialRampToValueAtTime(ABAFADO(g + 0.2), t0 + g + 0.2);
+          q.setValueAtTime(ABAFADO(g), t0 + g); q.linearRampToValueAtTime(3200, t0 + g + 0.03); q.exponentialRampToValueAtTime(ABAFADO(g + 0.2), t0 + g + 0.2);
         });
         q.setValueAtTime(ABAFADO(MERGULHO), t0 + MERGULHO); q.exponentialRampToValueAtTime(20000, t0 + INTRO);
       }
-      // o fim de cada música desce numa curva quadrática: começa a cair logo e chega
-      // ao silêncio sem degrau (o cosseno segurava o volume e despencava no fim).
-      // A música seguinte entra com um fade-in curto
-      const FADE_OUT = 2.2, FADE_OUT_FINAL = 3, FADE_IN = 0.25, ENTRA_ANTES = 0.35;
+      // a troca de faixa é um cruzamento de 2 s: a anterior desce numa curva quadrática (cai
+      // logo e chega ao silêncio sem degrau) enquanto a seguinte sobe num seno, por baixo dela.
+      // O momento escolhido da seguinte cai na troca de imagem; se a gravação não tiver 2 s
+      // antes dele, o cruzamento fica do tamanho que der (mínimo 0,25 s)
+      const CRUZA = 2, FADE_OUT_FINAL = 3, FADE_IN_MIN = 0.25;
       const CURVA_FADE = Float32Array.from({ length: 128 }, (_, k) => Math.pow(1 - k / 127, 2));
+      const CURVA_ENTRA = Float32Array.from({ length: 128 }, (_, k) => Math.sin((k / 127) * Math.PI / 2));
       // agenda intro e os três trechos a partir de t0, no contexto de áudio ac, saindo em saida.
       // Serve à prévia (tocando) e à mixagem do vídeo (OfflineAudioContext, sem tocar).
       // reforco: o ganho que devolve à 1ª música o volume que o abafado tira (ver medirReforco)
@@ -5448,11 +5457,9 @@
           const ini = t0 + di + i * clip;
           const g = ac.createGain(); g.connect(saida);
           const comIntro = i === 0 && di;
-          // corte em J: a música seguinte sobe por baixo do fim da anterior, sem buraco de silêncio;
-          // o momento escolhido continua caindo na troca de imagem
-          const antes = !comIntro && i > 0 ? Math.min(ENTRA_ANTES, inicioTrecho(i)) : 0;
-          if (!comIntro) { g.gain.setValueAtTime(0, ini - antes); g.gain.linearRampToValueAtTime(1, ini - antes + FADE_IN + antes * 0.6); }
-          const fade = i === 2 ? FADE_OUT_FINAL : FADE_OUT;
+          const antes = !comIntro && i > 0 ? Math.min(CRUZA, inicioTrecho(i)) : 0;
+          if (!comIntro) g.gain.setValueCurveAtTime(CURVA_ENTRA, ini - antes, Math.max(FADE_IN_MIN, antes));
+          const fade = i === 2 ? FADE_OUT_FINAL : CRUZA;
           g.gain.setValueCurveAtTime(CURVA_FADE, ini + clip - fade, fade);
           if (m.audio) {
             const s = ac.createBufferSource(); s.buffer = m.audio; fontes.push(s);
