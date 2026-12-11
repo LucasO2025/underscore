@@ -2000,7 +2000,7 @@
         <div class="nr-msg" id="nr-msg"></div>
       </div>
       <div class="nr-form">
-        <p class="nr-nota nr-versao">versão 11/12 · momento livre, com aviso quando a gravação não dá conta</p>
+        <p class="nr-nota nr-versao">versão 11/12 · waveform que se escreve, nas cores da capa</p>
         <p class="nr-nota">Grave a tela do Spotify, uma gravação por música, começando um pouco antes do momento que te pegou. Dê o play uns 7 s antes do momento na 1ª (ela toca abafada por baixo da intro) e uns 3 s antes na 2ª e na 3ª (elas entram por baixo do fim da anterior): o gerador acha onde o som começa e já posiciona o momento. Se precisar, arraste o trecho no mapa da gravação ou use os botões de ajuste fino: ao soltar, toca 5 s a partir do momento. Suba as gravações e as capas e gere. Mantenha a tela ligada e o Safari aberto enquanto grava.</p>
         <div class="nr-geral">
           <label class="nr-campo"><span>Edição nº</span><input type="number" id="nr-edicao" min="1" max="999" value="1"></label>
@@ -5163,12 +5163,17 @@
         if (m.picos && m.picosChave === chave) return m.picos;
         let v;
         if (m.audio) {
+          // música masterizada tem volume quase constante em janelas de 0,3 s (a waveform saía reta
+          // e igual em todas). Aqui: envelope em janelas de ~20 ms, o pico do envelope em cada
+          // barra (pega batidas e respiros) e a diferença espalhada entre o percentil 10 e o 98
+          // do próprio trecho, então cada música ganha o seu desenho
           const sr = m.audio.sampleRate, ch = [...Array(m.audio.numberOfChannels).keys()].map((k) => m.audio.getChannelData(k));
-          const ini = Math.floor(off * sr), fim = Math.min(ch[0].length, Math.floor((off + clip) * sr)), passo = Math.max(1, Math.floor((fim - ini) / BARRAS));
-          v = Array.from({ length: BARRAS }, (_, b) => { let s = 0, n = 0;
-            for (let j = ini + b * passo; j < ini + (b + 1) * passo && j < fim; j += 8) { let x = 0; for (const c of ch) x += c[j]; x /= ch.length; s += x * x; n++; }
-            return n ? Math.sqrt(s / n) : 0; });
-          const mx = Math.max(...v, 1e-6); v = v.map((x) => Math.sqrt(x / mx));
+          const ini = Math.floor(off * sr), fim = Math.min(ch[0].length, Math.floor((off + clip) * sr)), jan = Math.max(64, Math.floor(sr * 0.02));
+          const env = []; for (let a = ini; a + jan <= fim; a += jan) { let q = 0; for (let j = a; j < a + jan; j += 4) { let x = 0; for (const c of ch) x += c[j]; x /= ch.length; q += x * x; } env.push(Math.sqrt(q / (jan / 4))); }
+          const porBarra = Math.max(1, Math.floor(env.length / BARRAS));
+          v = Array.from({ length: BARRAS }, (_, b) => { let mx = 0, s = 0, n = 0; for (let k = b * porBarra; k < (b + 1) * porBarra && k < env.length; k++) { mx = Math.max(mx, env[k]); s += env[k]; n++; } return n ? 0.7 * mx + 0.3 * (s / n) : 0; });
+          const ord = [...v].sort((a, b) => a - b), lo = ord[Math.floor(ord.length * 0.1)], hi = ord[Math.min(ord.length - 1, Math.floor(ord.length * 0.98))];
+          v = v.map((x) => { const y = hi > lo ? Math.max(0, Math.min(1, (x - lo) / (hi - lo))) : 0.5; return 0.12 + 0.88 * Math.pow(y, 1.3); });
         } else {
           const r = semente(m.titulo + m.artista); let y = 0.5;
           v = Array.from({ length: BARRAS }, () => (y = Math.max(0.15, Math.min(1, y + (r() - 0.5) * 0.5))));
@@ -5183,6 +5188,45 @@
          é o que deixa o resto ler.
          ========================================================= */
       const COL = { x: 180, w: 720 }; // coluna de conteúdo, longe dos botões do TikTok
+      // as cores da waveform: as da capa, clareadas até contrastar com o fundo (ver coresDaCapa),
+      // num laço que corre e respira no tempo
+      // luminância relativa e contraste (WCAG), para as cores da capa não sumirem no fundo
+      const lumRel = ({ r, g, b }) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      const contraste = (a, b) => { const x = lumRel(a), y = lumRel(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      /* as cores da capa para a waveform: as mais vivas (até 4, sem repetir tom), cada uma
+         clareada e saturada até contrastar 3,5:1 com o fundo que fica atrás da waveform
+         (a própria capa desfocada e escurecida). Capa sem cor: tons de papel */
+      function coresDaCapa(i) {
+        const m = musicas[i]; if (m.coresWave) return m.coresWave;
+        if (!m.capa) return null;
+        const c = document.createElement('canvas'), n = 96; c.width = c.height = n;
+        const g = c.getContext('2d'); g.drawImage(m.capa, 0, 0, n, n);
+        const d = g.getImageData(0, 0, n, n).data, baldes = {};
+        for (let k = 0; k < d.length; k += 4) { const r = d[k], gg = d[k + 1], b = d[k + 2];
+          if (Math.max(r, gg, b) - Math.min(r, gg, b) < 40) continue;
+          const chave = [r, gg, b].map((v) => Math.round(v / 32) * 32).join(','); baldes[chave] = (baldes[chave] || 0) + 1; }
+        const tons = [];
+        Object.entries(baldes).sort((a, b) => b[1] - a[1]).forEach(([k, q]) => {
+          if (tons.length >= 4 || q < (n * n) * 0.01) return;
+          const [r, gg, b] = k.split(',').map(Number), hx = rgbToHex(r, gg, b), { h, s } = hexToHsl(hx);
+          if (tons.some((t) => Math.min(Math.abs(t.h - h), 360 - Math.abs(t.h - h)) < 22)) return;
+          tons.push({ h, s });
+        });
+        // o fundo atrás da waveform
+        const f = (vis = 'bc') => { const bg = borrado(m).getContext('2d').getImageData(COL.x, 1300, COL.w, 70).data; let r = 0, gg = 0, b = 0, q = 0;
+          for (let k = 0; k < bg.length; k += 16) { r += bg[k]; gg += bg[k + 1]; b += bg[k + 2]; q++; } return { r: r / q, g: gg / q, b: b / q }; };
+        const fundo = f();
+        if (!tons.length) return (m.coresWave = [PAPEL, '#d9d3c7', '#efe9dd'].map(hexToRgb));
+        return (m.coresWave = tons.map(({ h, s }) => { let L = 58, S = Math.max(55, Math.min(85, s + 10)), cor = hexToRgb(hslToHex(h, S, L));
+          while (contraste(cor, fundo) < 3.5 && L < 92) { L += 3; cor = hexToRgb(hslToHex(h, S, L)); }
+          return cor; }));
+      }
+      function arcoDe(i) { return coresDaCapa(i) || [PAPEL, '#d9d3c7', '#efe9dd'].map(hexToRgb); }
+      function corArco(pos, i) {
+        const ARCO = arcoDe(i), n = ARCO.length, x = (((pos % 1) + 1) % 1) * n, a = ARCO[Math.floor(x) % n], b = ARCO[(Math.floor(x) + 1) % n], f = x - Math.floor(x), s = f * f * (3 - 2 * f);
+        return `rgb(${Math.round(a.r + (b.r - a.r) * s)},${Math.round(a.g + (b.g - a.g) * s)},${Math.round(a.b + (b.b - a.b) * s)})`;
+      }
+      const BRILHO = document.createElement('canvas'); BRILHO.width = 100; BRILHO.height = 18; // pequeno de propósito: ampliado, vira halo
       const MANGA = { x: 180, y: 456, l: 560 }; // a capa no player
       const ENTRADA = 0.75; // depois da intro, a capa da 1ª música sai da tela cheia e assenta
       const easeOut = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
@@ -5211,7 +5255,10 @@
         if (vis === 'vinil' || vis === 'bc') {
           // o disco sai de trás da capa e gira a 33 rpm; o rótulo é a própria capa
           const r = 250, dxf = lx + l - 30, dy = ly + l / 2;
-          const sai = entrando ? easeOut((t - 0.3) / 0.45) : 1;
+          // sai de trás da capa quando a música começa e se recolhe no fade-out do fim,
+          // junto com o som; gira o tempo todo
+          const fadeFim = i === 2 ? FADE_OUT_FINAL : FADE_OUT, emInOut = (x) => { x = Math.max(0, Math.min(1, x)); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+          const sai = (entrando ? easeOut((t - 0.3) / 0.45) : easeOut((t - 0.12) / 0.75)) * (1 - emInOut((t - (clip - fadeFim)) / fadeFim));
           const dx = (lx + l / 2) + (dxf - (lx + l / 2)) * sai, ang = t * (33.3 / 60) * Math.PI * 2;
           if (sai > 0) {
             ctx.drawImage(disco(r), dx - r - 2, dy - r - 2);
@@ -5234,18 +5281,36 @@
         ctx.font = '500 23px "JetBrains Mono"'; ctx.fillStyle = 'rgba(244,241,234,.7)';
         espacado(m.artista.toUpperCase(), COL.x, m.album ? 1236 : 1188, 4.5);
 
-        // waveform do trecho: o que já tocou fica claro, o resto apagado
+        // waveform do trecho: começa zerada (só pontos) e se escreve conforme a música passa.
+        // Cada barra cresce até a altura que o som tem naquele ponto e ganha a cor da capa; a
+        // que está sendo escrita pulsa com o volume do instante. Sem linha indicativa: o que já
+        // foi escrito respira em cor, com brilho
         const ini = seg(m.comeca) ?? 0, tot = seg(m.duracao);
         const prog = Math.min(1, Math.max(0, t / clip)), agora = ini + Math.min(t, clip);
         const v = picos(i, clip), passo = COL.w / BARRAS, wy = 1334;
-        ctx.lineCap = 'round'; ctx.lineWidth = passo * 0.55;
-        v.forEach((x, k) => {
-          const bx = COL.x + passo * (k + 0.5), feito = (k + 0.5) / BARRAS <= prog, atual = Math.abs((k + 0.5) / BARRAS - prog) < 1 / BARRAS;
-          const h = 6 + x * 50 * (atual ? 1 + nivel * 0.5 : 1);
-          ctx.strokeStyle = atual ? p.det : feito ? p.fg : 'rgba(244,241,234,.24)';
-          ctx.beginPath(); ctx.moveTo(bx, wy - h / 2); ctx.lineTo(bx, wy + h / 2); ctx.stroke();
+        const T = duracaoIntro() + i * clip + t, resp = 0.5 + 0.5 * Math.sin((T * 2 * Math.PI) / 3.2);
+        const barras = v.map((x, k) => {
+          const cresce = Math.max(0, Math.min(1, (prog - k / BARRAS) * BARRAS)), e = easeOut(cresce), escrevendo = cresce > 0 && cresce < 1;
+          return { bx: COL.x + passo * (k + 0.5), h: (x * 50) * e * (escrevendo ? 1 + nivel * 0.6 : 1), feito: cresce > 0,
+            cor: cresce > 0 ? corArco((k / BARRAS) * 0.7 + T / 7, i) : null, a: 0.35 + 0.65 * e };
         });
-        ctx.lineCap = 'butt';
+        // brilho: as barras tocadas desenhadas pequenas e ampliadas de volta (um desfoque que o
+        // Safari faz sem ctx.filter), somadas à luz por baixo das barras nítidas
+        const gb = BRILHO.getContext('2d'), escala = BRILHO.width / (COL.w + 80);
+        gb.clearRect(0, 0, BRILHO.width, BRILHO.height); gb.lineCap = 'round'; gb.lineWidth = passo * 0.9 * escala;
+        barras.forEach((b) => { if (!b.cor) return; gb.strokeStyle = b.cor; const x = (b.bx - COL.x + 40) * escala, y = BRILHO.height / 2;
+          gb.beginPath(); gb.moveTo(x, y - (b.h / 2) * escala); gb.lineTo(x, y + (b.h / 2) * escala); gb.stroke(); });
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingQuality = 'high';
+        ctx.globalAlpha = 0.45 + 0.4 * resp; ctx.drawImage(BRILHO, COL.x - 40, wy - 70, COL.w + 80, 140);
+        ctx.globalAlpha = 0.25 + 0.25 * resp; ctx.drawImage(BRILHO, COL.x - 90, wy - 120, COL.w + 180, 240);
+        ctx.restore();
+        ctx.lineCap = 'round'; ctx.lineWidth = passo * 0.55;
+        barras.forEach((b) => {
+          // ainda não escrita: um ponto apagado (a barra de altura zero, com a ponta redonda)
+          ctx.globalAlpha = b.cor ? b.a : 1; ctx.strokeStyle = b.cor || 'rgba(244,241,234,.22)';
+          ctx.beginPath(); ctx.moveTo(b.bx, wy - b.h / 2); ctx.lineTo(b.bx, wy + b.h / 2 + 0.01); ctx.stroke();
+        });
+        ctx.globalAlpha = 1; ctx.lineCap = 'butt';
         ctx.font = '500 21px "JetBrains Mono"'; ctx.fillStyle = 'rgba(244,241,234,.6)';
         ctx.fillText(mmss(agora), COL.x, wy + 62);
         if (tot) { ctx.textAlign = 'right'; ctx.fillText('-' + mmss(tot - agora), COL.x + COL.w, wy + 62); ctx.textAlign = 'left'; }
@@ -5852,7 +5917,7 @@
         const m = musicas[+box.dataset.i], k = el.dataset.k;
         if (['titulo', 'artista', 'album', 'comeca', 'duracao'].includes(k)) m[k] = el.value;
         if (['zoom', 'px', 'py'].includes(k)) m[k] = parseFloat(el.value);
-        if (k === 'zoom' || k === 'px' || k === 'py') m.borrado = null;
+        if (k === 'zoom' || k === 'px' || k === 'py') { m.borrado = null; m.coresWave = null; }
         if (!tocando) desenhar(quadroDa(+box.dataset.i), 0);
       });
       $('musicas').addEventListener('change', async (e) => {
@@ -5861,7 +5926,7 @@
         if (el.dataset.k === 'som') { msg('lendo o som…'); try { await carregarAudio(i, f); } catch (err) { msg(err.message); } }
         if (el.dataset.k === 'capa') {
           const img = new Image(); img.src = URL.createObjectURL(f); await img.decode();
-          m.capa = img; m.capaNome = f.name; m.cor = paletaDe(extrairDominante(img)); m.tag = null; m.borrado = null; m.zoom = 1; m.px = 0.5; m.py = 0.5; intro = null;
+          m.capa = img; m.capaNome = f.name; m.cor = paletaDe(extrairDominante(img)); m.tag = null; m.borrado = null; m.coresWave = null; m.zoom = 1; m.px = 0.5; m.py = 0.5; intro = null;
           renderForm();
         }
         if (!tocando) desenhar(quadroDa(i), 0);
