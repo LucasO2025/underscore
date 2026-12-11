@@ -241,7 +241,7 @@
     /* ---------------- capa do post (primeiro slide e miniatura do perfil) ---------------- */
     /* a capa do disco entra original, sem filtro. A nota cruza a barra, como no
        cartão 1, e invade o canto de cima da capa do disco. */
-    .c-capa .art { position: absolute; left: 60px; top: 290px; width: 800px; height: 800px; z-index: 4; }
+    .c-capa .art { position: absolute; left: 170px; top: 290px; width: 740px; height: 740px; z-index: 4; }
     .c-capa .art .shadow { position: absolute; top: 14px; left: 14px; width: 100%; height: 100%; background: var(--misreg1); }
     .c-capa .art .cover {
       position: relative; width: 100%; height: 100%;
@@ -257,9 +257,13 @@
     .c-capa .big .ghost { top: 20px; left: 20px; }
     /* título e artista sob a capa; o título encolhe até caber (ver ajustar) */
     .c-capa .titulo {
-      position: absolute; left: 60px; right: 60px; top: 1128px; height: 112px; z-index: 6;
-      display: flex; flex-direction: column; justify-content: flex-end; gap: 12px;
+      position: absolute; left: 170px; right: 60px; top: 1074px; height: 180px; z-index: 6;
+      display: flex; flex-direction: column; justify-content: flex-start; gap: 12px;
     }
+    /* substitutos da barra: o traço curto é o da capa dos posts de música,
+       em cima do texto; o fio é a barra afinada */
+    .c-capa .traco { width: 56px; height: 5px; background: var(--bars); flex: none; margin-bottom: 10px; }
+    .c-capa .fio { position: absolute; top: 158px; left: 0; right: 0; height: 4px; background: var(--bars); z-index: 2; }
     .c-capa .titulo .t {
       font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 60px;
       line-height: 1.02; letter-spacing: -.035em;
@@ -343,6 +347,12 @@
           <button type="button" data-capa="a">A · capa manda</button>
           <button type="button" data-capa="b">B · nota manda</button>
           <button type="button" data-capa="c">C · faixa a faixa</button>
+        </div>
+        <div class="row">
+          <button type="button" data-barra="barra">barra</button>
+          <button type="button" data-barra="traco" class="on">traço</button>
+          <button type="button" data-barra="fio">fio</button>
+          <button type="button" data-barra="nada">nada</button>
         </div>
       </div>
 
@@ -450,7 +460,7 @@
       },
     };
 
-    const state = { capa: 'atual', accent: '#d2582c', modo: 'cor', barsMode: 'complementar', cover: null, palette: [], data: null };
+    const state = { capa: 'atual', barra: 'traco', accent: '#d2582c', modo: 'cor', barsMode: 'complementar', cover: null, palette: [], data: null };
     const $ = (id) => document.getElementById(id);
 
     /* =========================================================
@@ -601,7 +611,7 @@
     function chrome(d, capa) {
       const pe = capa ? '<span class="rot">nota faixa a faixa</span>' : `<span>${esc(rodape(d))}</span>`;
       return `
-        <div class="half"></div><div class="noise"></div><div class="bar"></div>${capa ? '' : '<div class="spine"></div>'}
+        <div class="half"></div><div class="noise"></div>${!capa || state.barra === 'barra' ? '<div class="bar"></div>' : ''}${capa && state.barra === 'fio' ? '<div class="fio"></div>' : ''}${capa ? '' : '<div class="spine"></div>'}
         <div class="top-row"><span><span class="dot"></span>underscore</span><span>${esc(d.year)}</span></div>
         <div class="foot-row">${pe}<span class="sig">underscore</span></div>`;
     }
@@ -642,7 +652,9 @@
         const m = box.querySelector('.m');
         const gap = parseFloat(getComputedStyle(box).rowGap) || 0;
         const ini = box.closest('.capa-b') ? 64 : box.closest('.capa-c') ? 54 : box.closest('.capa-a') ? 52 : 60;
-        encolher(t, ini, 24, () => t.offsetHeight + gap + m.offsetHeight > box.clientHeight);
+        const tr = box.querySelector('.traco');
+        const extra = tr ? tr.offsetHeight + 10 + gap : 0;
+        encolher(t, ini, 24, () => extra + t.offsetHeight + gap + m.offsetHeight > box.clientHeight);
       });
     }
 
@@ -724,6 +736,7 @@
         <div class="art"><div class="shadow"></div>${art}</div>
         ${big(fmt(o.value))}
         <div class="titulo">
+          ${state.barra === 'traco' ? '<div class="traco"></div>' : ''}
           <div class="t">${esc(d.album)}</div>
           <div class="m">${esc(d.artist)}</div>
         </div>
@@ -825,6 +838,11 @@
       render();
     }));
     $('accent').addEventListener('input', (e) => { state.accent = e.target.value; render(); });
+    document.querySelectorAll('[data-barra]').forEach((b) => b.addEventListener('click', () => {
+      state.barra = b.dataset.barra;
+      document.querySelectorAll('[data-barra]').forEach((x) => x.classList.toggle('on', x === b));
+      render();
+    }));
     document.querySelectorAll('[data-capa]').forEach((b) => b.addEventListener('click', () => {
       state.capa = b.dataset.capa;
       document.querySelectorAll('[data-capa]').forEach((x) => x.classList.toggle('on', x === b));
