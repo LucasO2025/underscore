@@ -2000,7 +2000,7 @@
         <div class="nr-msg" id="nr-msg"></div>
       </div>
       <div class="nr-form">
-        <p class="nr-nota nr-versao">versão 12/12 · chamada: quando ouvi pela 1ª vez</p>
+        <p class="nr-nota nr-versao">versão 12/12 · troca de faixa com o cursor</p>
         <p class="nr-nota">Grave a tela do Spotify, uma gravação por música, começando um pouco antes do momento que te pegou. Dê o play uns 7 s antes do momento na 1ª (ela toca abafada por baixo da intro) e uns 3 s antes na 2ª e na 3ª (elas entram por baixo do fim da anterior): o gerador acha onde o som começa e já posiciona o momento. Se precisar, arraste o trecho no mapa da gravação ou use os botões de ajuste fino: ao soltar, toca 5 s a partir do momento. Suba as gravações e as capas e gere. Mantenha a tela ligada e o Safari aberto enquanto grava.</p>
         <div class="nr-geral">
           <label class="nr-campo"><span>Edição nº</span><input type="number" id="nr-edicao" min="1" max="999" value="1"></label>
@@ -5229,7 +5229,10 @@
       const MANGA = { x: 180, y: 456, l: 560 }; // a capa no player
       const ENTRADA = 0.75; // depois da intro, a capa da 1ª música sai da tela cheia e assenta
       const easeOut = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
-      function desenharMusica(i, t, nivel, clip) {
+      /* o = { semTexto, semOnda, volume }: na troca de faixa a cena (fundo, tag, disco e capa) é
+         desenhada sem o que é da música e muda (número, título, álbum, artista, tempos, assinatura
+         e waveform); quem desenha isso, uma vez só, é a trocaDeFaixa */
+      function desenharMusica(i, t, nivel, clip, o = {}) {
         const m = musicas[i], p = m.cor, vis = 'bc'; // o visual aprovado: capa de fundo com o vinil
         const entrando = i === 0 && duracaoIntro() && t < ENTRADA, e = entrando ? easeOut(t / ENTRADA) : 1;
         const resto = entrando ? Math.max(0, Math.min(1, (t - 0.3) / 0.45)) : 1; // texto e tag entram depois da capa
@@ -5238,14 +5241,11 @@
         comGrao();
         if (entrando) { ctx.fillStyle = corFimIntro(); ctx.globalAlpha = 1 - e; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
 
-        ctx.save(); ctx.globalAlpha = resto;
+        ctx.save(); ctx.globalAlpha *= resto;
         if (!m.tag) m.tag = montarTag(p, edicaoAtual());
         for (const { p: pe, x, y } of m.tag) colar(pe, x, y);
         ctx.textBaseline = 'alphabetic';
-        ctx.font = '400 118px Anton'; const num = String(i + 1).padStart(2, '0');
-        const nx = W - MARGEM - ctx.measureText(num).width;
-        ctx.fillStyle = p.dom; ctx.fillText(num, nx + 8, 322 + 8); ctx.fillStyle = p.fg; ctx.fillText(num, nx, 322);
-        ctx.font = '500 20px "JetBrains Mono"'; ctx.fillStyle = 'rgba(244,241,234,.55)'; espacado('DE 03', W - MARGEM, 356, 4, 'right');
+        if (!o.semTexto) { escrever(numeroDa(i)); deTres(); }
         ctx.restore();
 
         // capa (na entrada, sai da tela cheia para o lugar dela)
@@ -5271,42 +5271,91 @@
         else { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 60; ctx.shadowOffsetY = 18 + nivel * 22; ctx.fillStyle = '#000'; ctx.fillRect(cx - cl / 2, cy - cl / 2, cl, cl); ctx.restore(); }
         capaEm(m, cx - cl / 2, cy - cl / 2, cl);
 
-        ctx.save(); ctx.globalAlpha = resto;
+        ctx.save(); ctx.globalAlpha *= resto;
         // título; abaixo, álbum (itálico) e artista (mono)
-        const fT = (n) => `800 ${n}px "Bricolage Grotesque"`;
-        const tt = caber(m.titulo, fT, COL.w, 66, 38); ctx.font = fT(tt); ctx.fillStyle = p.fg;
-        ctx.fillText(m.titulo, COL.x, 1140);
-        if (m.album) { const fA = (n) => `italic 400 ${n}px "Source Serif 4"`; ctx.font = fA(caber(m.album, fA, COL.w, 36, 24)); ctx.fillStyle = 'rgba(244,241,234,.88)'; ctx.fillText(m.album, COL.x, 1192); }
-        ctx.font = '500 23px "JetBrains Mono"'; ctx.fillStyle = 'rgba(244,241,234,.7)';
-        espacado(m.artista.toUpperCase(), COL.x, m.album ? 1236 : 1188, 4.5);
-
-        // waveform do trecho: começa zerada (só pontos) e se escreve conforme a música passa.
-        // Cada barra cresce até a altura que o som tem naquele ponto e ganha a cor da capa; a
-        // que está sendo escrita pulsa com o volume do instante. Sem linha indicativa: o que já
-        // foi escrito respira nas cores da capa
-        const ini = seg(m.comeca) ?? 0, tot = seg(m.duracao);
-        const prog = Math.min(1, Math.max(0, t / clip)), agora = ini + Math.min(t, clip);
-        const v = picos(i, clip), passo = COL.w / BARRAS, wy = 1334;
-        const T = duracaoIntro() + i * clip + t;
-        const barras = v.map((x, k) => {
-          const cresce = Math.max(0, Math.min(1, (prog - k / BARRAS) * BARRAS)), e = easeOut(cresce), escrevendo = cresce > 0 && cresce < 1;
-          return { bx: COL.x + passo * (k + 0.5), h: (x * 50) * e * (escrevendo ? 1 + nivel * 0.6 : 1), feito: cresce > 0,
-            cor: cresce > 0 ? corArco((k / BARRAS) * 0.7 + T / 7, i) : null, a: 0.35 + 0.65 * e };
-        });
-        ctx.lineCap = 'round'; ctx.lineWidth = passo * 0.55;
-        barras.forEach((b) => {
-          // ainda não escrita: um ponto apagado (a barra de altura zero, com a ponta redonda)
-          ctx.globalAlpha = b.cor ? b.a : 1; ctx.strokeStyle = b.cor || 'rgba(244,241,234,.22)';
-          ctx.beginPath(); ctx.moveTo(b.bx, wy - b.h / 2); ctx.lineTo(b.bx, wy + b.h / 2 + 0.01); ctx.stroke();
-        });
-        ctx.globalAlpha = 1; ctx.lineCap = 'butt';
-        ctx.font = '500 21px "JetBrains Mono"'; ctx.fillStyle = 'rgba(244,241,234,.6)';
-        ctx.fillText(mmss(agora), COL.x, wy + 62);
-        if (tot) { ctx.textAlign = 'right'; ctx.fillText('-' + mmss(tot - agora), COL.x + COL.w, wy + 62); ctx.textAlign = 'left'; }
-        // assinatura discreta, dentro da coluna
-        ctx.font = '700 24px "Bricolage Grotesque"'; const sw = ctx.measureText('_underscore').width, sx = COL.x + COL.w - sw;
-        ctx.globalAlpha = resto * 0.75; ctx.fillStyle = p.det; ctx.fillText('_', sx, 1450); ctx.fillStyle = p.fg; ctx.fillText('underscore', sx + ctx.measureText('_').width, 1450);
+        if (!o.semTexto) linhasDa(i).forEach((L) => escrever(L));
+        if (!o.semOnda) desenharOnda(i, t, nivel, clip, o.volume ?? 1);
+        if (!o.semTexto) { desenharTempos(i, t, clip); assinatura(i, false); }
         ctx.restore();
+      }
+
+      // waveform do trecho: começa zerada (só pontos) e se escreve conforme a música passa.
+      // Cada barra cresce até a altura que o som tem naquele ponto e ganha a cor da capa; a
+      // que está sendo escrita pulsa com o volume do instante. Sem linha indicativa: o que já
+      // foi escrito respira nas cores da capa. Na troca de faixa ela abaixa junto com o volume
+      // (volume < 1): no corte já virou os pontinhos, que são os mesmos de onde a próxima nasce
+      function desenharOnda(i, t, nivel, clip, volume = 1) {
+        const prog = Math.min(1, Math.max(0, t / clip));
+        const v = picos(i, clip), passo = COL.w / BARRAS, wy = ONDA_Y;
+        const T = duracaoIntro() + i * clip + t, a0 = ctx.globalAlpha, cor = Math.max(0, Math.min(1, volume * 1.6));
+        ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = passo * 0.55;
+        v.forEach((x, k) => {
+          const cresce = Math.max(0, Math.min(1, (prog - k / BARRAS) * BARRAS)), e = easeOut(cresce), escrevendo = cresce > 0 && cresce < 1;
+          const bx = COL.x + passo * (k + 0.5);
+          // ainda não escrita (ou já abaixada): um ponto apagado, a barra de altura zero com a ponta redonda
+          if (cresce <= 0 || cor < 1) { ctx.globalAlpha = a0; ctx.strokeStyle = 'rgba(244,241,234,.22)'; ctx.beginPath(); ctx.moveTo(bx, wy); ctx.lineTo(bx, wy + 0.01); ctx.stroke(); }
+          if (cresce <= 0 || cor <= 0) return;
+          const h = (x * 50) * e * (escrevendo ? 1 + nivel * 0.6 : 1) * volume;
+          ctx.globalAlpha = a0 * (0.35 + 0.65 * e) * cor; ctx.strokeStyle = corArco((k / BARRAS) * 0.7 + T / 7, i);
+          ctx.beginPath(); ctx.moveTo(bx, wy - h / 2); ctx.lineTo(bx, wy + h / 2 + 0.01); ctx.stroke();
+        });
+        ctx.restore();
+      }
+      function desenharTempos(i, t, clip) {
+        const m = musicas[i], ini = seg(m.comeca) ?? 0, tot = seg(m.duracao), agora = ini + Math.min(t, clip);
+        ctx.font = '500 21px "JetBrains Mono"'; ctx.fillStyle = 'rgba(244,241,234,.6)';
+        ctx.fillText(mmss(agora), COL.x, ONDA_Y + 62);
+        if (tot) { ctx.textAlign = 'right'; ctx.fillText('-' + mmss(tot - agora), COL.x + COL.w, ONDA_Y + 62); ctx.textAlign = 'left'; }
+      }
+      const deTres = () => { ctx.font = '500 20px "JetBrains Mono"'; ctx.fillStyle = 'rgba(244,241,234,.55)'; espacado('DE 03', W - MARGEM, 356, 4, 'right'); };
+      // assinatura discreta, dentro da coluna. O "_" dela é o cursor da troca de faixa
+      const ASSINATURA = { tam: 24, y: 1450 };
+      function casaDoCursor() { ctx.font = `700 ${ASSINATURA.tam}px "Bricolage Grotesque"`; return { x: COL.x + COL.w - ctx.measureText('_underscore').width, y: ASSINATURA.y, tam: ASSINATURA.tam }; }
+      function assinatura(i, semTraco) {
+        const p = musicas[i].cor, c = casaDoCursor();
+        ctx.save(); ctx.globalAlpha *= 0.75;
+        if (!semTraco) { ctx.fillStyle = p.det; ctx.fillText('_', c.x, c.y); }
+        ctx.fillStyle = p.fg; ctx.fillText('underscore', c.x + ctx.measureText('_').width, c.y);
+        ctx.restore();
+      }
+
+      /* =========================================================
+         TEXTO MEDIDO LETRA A LETRA (o cursor e o contador precisam de cada letra)
+         ========================================================= */
+      const ONDA_Y = 1334;
+      const fTitulo = (n) => `800 ${n}px "Bricolage Grotesque"`, fAlbum = (n) => `italic 400 ${n}px "Source Serif 4"`;
+      // título; abaixo, álbum (itálico) e artista (mono). Sem álbum, o artista sobe
+      function linhasDa(i) {
+        const m = musicas[i], tt = caber(m.titulo, fTitulo, COL.w, 66, 38);
+        const ls = [{ k: 'titulo', txt: m.titulo, font: fTitulo(tt), tam: tt, cor: m.cor.fg, x: COL.x, y: 1140 }];
+        if (m.album) { const ta = caber(m.album, fAlbum, COL.w, 36, 24); ls.push({ k: 'album', txt: m.album, font: fAlbum(ta), tam: ta, cor: 'rgba(244,241,234,.88)', x: COL.x, y: 1192 }); }
+        ls.push({ k: 'artista', txt: m.artista.toUpperCase(), font: '500 23px "JetBrains Mono"', tam: 23, cor: 'rgba(244,241,234,.7)', x: COL.x, y: m.album ? 1236 : 1188, esp: 4.5 });
+        return ls;
+      }
+      const numeroDa = (i) => ({ txt: String(i + 1).padStart(2, '0'), font: '400 118px Anton', tam: 118, cor: musicas[i].cor.fg, sombra: musicas[i].cor.dom, dir: W - MARGEM, y: 322 });
+      function glifos(L) {
+        ctx.font = L.font; const chars = [...L.txt], esp = L.esp || 0; let acc = '';
+        const gl = chars.map((ch, k) => { const g = { ch, x: ctx.measureText(acc).width + esp * k, w: ctx.measureText(ch).width }; acc += ch; return g; });
+        const larg = ctx.measureText(L.txt).width + esp * Math.max(0, chars.length - 1);
+        const x0 = L.dir != null ? L.dir - larg : L.x;
+        gl.forEach((g) => { g.x += x0; });
+        return { gl, larg, x0 };
+      }
+      // a faixa que a linha ocupa. O número (Anton, sem descendente) acaba na sombra, logo acima do "DE 03"
+      const banda = (L) => ({ y0: L.y - L.tam * 0.98, y1: L.y + (L.sombra ? 10 : L.tam * 0.3) });
+      function letra(L, g, dy = 0) {
+        if (L.sombra) { ctx.fillStyle = L.sombra; ctx.fillText(g.ch, g.x + 8, L.y + dy + 8); }
+        ctx.fillStyle = L.cor; ctx.fillText(g.ch, g.x, L.y + dy);
+      }
+      // a linha inteira (ate: só as primeiras letras, para a digitação)
+      function escrever(L, ate) {
+        if (ate == null && !L.sombra) {
+          ctx.font = L.font; ctx.fillStyle = L.cor;
+          if (L.esp) espacado(L.txt, L.x, L.y, L.esp); else ctx.fillText(L.txt, L.x, L.y);
+          return;
+        }
+        const { gl } = glifos(L); ctx.font = L.font;
+        gl.slice(0, ate == null ? gl.length : ate).forEach((g) => letra(L, g));
       }
 
       /* =========================================================
@@ -5425,16 +5474,119 @@
       /* =========================================================
          LINHA DO TEMPO
          ========================================================= */
-      const TRANS = 0.35; // troca de música: a nova entra por cima da anterior
+      const TRANS = 0.35; // troca de música: a capa e o fundo da nova entram por cima dos da anterior
       function desenhar(tempo, nivel) {
         const clip = clipAtual(), di = duracaoIntro();
         if (tempo < di) { desenharIntro(tempo); return; }
         tempo -= di;
         const i = Math.min(2, Math.floor(tempo / clip)), t = tempo - i * clip;
-        if (i > 0 && t < TRANS) {
-          desenharMusica(i - 1, clip, nivel, clip);
-          ctx.save(); ctx.globalAlpha = t / TRANS; desenharMusica(i, t, nivel, clip); ctx.restore();
-        } else desenharMusica(i, t, nivel, clip);
+        // a troca de faixa vai do fim de uma música (o cursor seleciona) ao começo da próxima (ele digita)
+        if (i < 2 && t >= clip - CURSOR.sai) { trocaDeFaixa(i + 1, t - clip, nivel, clip); return; }
+        if (i > 0 && t < planoDoCursor(i).volta1) { trocaDeFaixa(i, t, nivel, clip); return; }
+        desenharMusica(i, t, nivel, clip);
+      }
+
+      /* =========================================================
+         TROCA DE FAIXA: o cursor (estudo em estudos/troca-de-faixa.html)
+         O "_" da assinatura sai do lugar e vira um cursor de texto. Ainda no
+         fim da música ele vai até o fim do bloco e seleciona tudo de trás para
+         frente (a seleção é um bloco de papel com a letra escura). No corte da
+         imagem a seleção some, como quem aperta apagar; o cursor digita o
+         título novo, desce para o álbum e o artista, pisca e volta para a
+         assinatura. Texto de uma música nunca divide espaço com o da outra.
+         Junto: a waveform abaixa com o volume do fade-out, os tempos somem com
+         ela, o número rola como contador (só o dígito que muda) e a capa e o
+         fundo continuam se misturando em TRANS.
+         Os tempos são relativos ao corte (u < 0: fim da música que sai).
+         ========================================================= */
+      const CURSOR = {
+        sai: 1.12,      // quanto antes do corte o "_" sai da assinatura
+        viagem: 0.38,   // da assinatura até o fim do bloco
+        sel: { artista: 0.15, album: 0.12, titulo: 0.22 }, // a seleção de cada linha, de trás para frente
+        digita: { titulo: [0.05, 0.42], album: [0.035, 0.28], artista: [0.03, 0.3] }, // [intervalo máximo, tempo da linha inteira]
+        comeca: 0.05,   // a digitação começa logo depois do corte
+        pisca: 0.9, volta: 0.4,
+      };
+      const emInOut = (x) => { x = Math.max(0, Math.min(1, x)); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+      const suave = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+      // o plano da troca que termina na música n (vem da n-1)
+      function planoDoCursor(n) {
+        const LA = linhasDa(n - 1), LB = linhasDa(n);
+        let t = -CURSOR.sai + CURSOR.viagem + 0.04; const sel = [];
+        for (let k = LA.length - 1; k >= 0; k--) { const d = CURSOR.sel[LA[k].k]; sel[k] = { t0: t, d }; t += d; }
+        let tt = CURSOR.comeca;
+        const tipo = LB.map((L) => { const n = [...L.txt].length, [max, linha] = CURSOR.digita[L.k], di = Math.min(max, linha / Math.max(1, n));
+          const p = { t0: tt, di, n }; tt += n * di + 0.07; return p; });
+        return { LA, LB, sel, tipo, fim: tt, volta0: tt + CURSOR.pisca, volta1: tt + CURSOR.pisca + CURSOR.volta };
+      }
+      // o volume da música que sai, na mesma curva do som (cosseno nos últimos FADE_OUT segundos)
+      const volumeQueSai = (u) => (u < -FADE_OUT ? 1 : u >= 0 ? 0 : Math.cos(((u + FADE_OUT) / FADE_OUT) * Math.PI / 2));
+      // o contador: a letra velha sobe e sai, a nova sobe e entra; só rola o que muda
+      function rolar(Lv, Ln, u, t0, varre, dur, ref) {
+        const bv = banda(Lv), bn = banda(Ln), y0 = Math.min(bv.y0, bn.y0), alt = Math.max(bv.y1, bn.y1) - y0;
+        const fase = (x) => emInOut((u - t0 - ((x - ref) / COL.w) * varre) / dur);
+        const gv = glifos(Lv).gl, gn = glifos(Ln).gl;
+        // a letra que não muda fica parada; se a largura do número mudou ("01" → "02"), só desliza de lado
+        const igual = (k) => gv[k] && gn[k] && gv[k].ch === gn[k].ch;
+        const resto = gn.filter((g, k) => !igual(k)), q = resto.length ? fase(resto[0].x) : 1;
+        ctx.save(); ctx.beginPath(); ctx.rect(0, y0, W, alt); ctx.clip();
+        ctx.font = Lv.font;
+        gv.forEach((g, k) => { if (igual(k)) { letra(u < 0 ? Lv : Ln, { ...g, x: g.x + (gn[k].x - g.x) * q }); return; } const p = fase(g.x); if (p < 1) letra(Lv, g, -alt * p); });
+        ctx.font = Ln.font;
+        gn.forEach((g, k) => { if (igual(k)) return; const p = fase(g.x); if (p > 0) letra(Ln, g, alt * (1 - p)); });
+        ctx.restore();
+      }
+      const traco = (c, cor) => { ctx.font = `800 ${c.tam}px "Bricolage Grotesque"`; ctx.fillStyle = cor; ctx.fillText('_', c.x, c.y); };
+      const entre = (a, b, e, arco = 0) => ({ x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e - Math.sin(e * Math.PI) * arco, tam: a.tam + (b.tam - a.tam) * e });
+
+      function trocaDeFaixa(n, u, nivel, clip) {
+        const a = n - 1, P = planoDoCursor(n), sem = { semTexto: true, semOnda: true };
+        // capa e fundo: a nova entra por cima da anterior em TRANS
+        if (u < 0) desenharMusica(a, clip + u, nivel, clip, sem);
+        else {
+          desenharMusica(a, clip, nivel, clip, sem);
+          if (u < TRANS) { ctx.save(); ctx.globalAlpha = u / TRANS; desenharMusica(n, u, nivel, clip, sem); ctx.restore(); }
+          else desenharMusica(n, u, nivel, clip, sem);
+        }
+        ctx.save(); ctx.textBaseline = 'alphabetic';
+        // waveform e tempos: abaixam e somem com o volume; os novos aparecem depois do corte
+        if (u < 0) { const g = volumeQueSai(u); desenharOnda(a, clip + u, nivel, clip, g); ctx.save(); ctx.globalAlpha *= g; desenharTempos(a, clip + u, clip); ctx.restore(); }
+        else { desenharOnda(n, u, nivel, clip, 1); ctx.save(); ctx.globalAlpha *= easeOut((u - 0.25) / 0.35); desenharTempos(n, u, clip); ctx.restore(); }
+        deTres(); rolar(numeroDa(a), numeroDa(n), u, 0, 0.05, 0.42, W - MARGEM - 130);
+        assinatura(u < 0 ? a : n, true);
+
+        const casa = casaDoCursor(), fimDe = (L) => { const g = glifos(L); return g.x0 + g.larg + L.tam * 0.06; };
+        let cur = null;
+        if (u < 0) {
+          // o texto que sai, com a parte selecionada invertida
+          P.LA.forEach((L, k) => {
+            escrever(L);
+            const f = suave((u - P.sel[k].t0) / P.sel[k].d); if (f <= 0) return;
+            const g = glifos(L), xe = g.x0 + g.larg, xs = xe - (xe - g.x0) * f, b = banda(L);
+            ctx.save(); ctx.fillStyle = PAPEL; ctx.beginPath(); ctx.rect(xs - 4, b.y0 - 2, xe - xs + 8, b.y1 - b.y0 + 4); ctx.fill(); ctx.clip();
+            escrever({ ...L, cor: musicas[a].cor.tinta }); ctx.restore();
+          });
+          const ult = P.LA.length - 1;
+          if (u < P.sel[ult].t0) { const L = P.LA[ult]; cur = entre(casa, { x: fimDe(L), y: L.y, tam: L.tam }, emInOut((u + CURSOR.sai) / CURSOR.viagem), 60); }
+          else {
+            // o cursor anda na borda esquerda da seleção, linha por linha
+            let k = ult; for (let j = ult; j >= 0; j--) if (u >= P.sel[j].t0) k = j;
+            const L = P.LA[k], f = suave((u - P.sel[k].t0) / P.sel[k].d), g = glifos(L), xe = g.x0 + g.larg;
+            cur = { x: xe - (xe - g.x0) * f - L.tam * 0.55, y: L.y, tam: L.tam };
+          }
+        } else {
+          // no corte a seleção some; o cursor digita o texto novo
+          P.LB.forEach((L, k) => { const p = P.tipo[k]; if (u >= p.t0) escrever(L, Math.min(p.n, Math.floor((u - p.t0) / p.di) + 1)); });
+          const ult = P.LB.length - 1;
+          if (u < P.fim) {
+            let k = 0; P.tipo.forEach((p, j) => { if (u >= p.t0) k = j; });
+            const L = P.LB[k], p = P.tipo[k], q = Math.min(p.n, Math.max(0, Math.floor((u - p.t0) / p.di) + 1)), g = glifos(L);
+            cur = { x: q ? g.gl[q - 1].x + g.gl[q - 1].w + L.tam * 0.06 : g.x0, y: L.y, tam: L.tam };
+          } else if (u < P.volta0) { const L = P.LB[ult]; if (Math.floor((u - P.fim) / 0.22) % 2 === 0) cur = { x: fimDe(L), y: L.y, tam: L.tam }; }
+          else { const L = P.LB[ult]; cur = entre({ x: fimDe(L), y: L.y, tam: L.tam }, casa, emInOut((u - P.volta0) / CURSOR.volta), 50); }
+        }
+        if (cur) traco(cur, musicas[u < 0 ? a : n].cor.det);
+        ctx.restore();
       }
       const edicaoAtual = () => Math.max(1, parseInt($('edicao').value, 10) || 1);
       const clipAtual = () => Math.min(25, Math.max(12, parseInt($('clip').value, 10) || 18));
