@@ -2000,7 +2000,7 @@
         <div class="nr-msg" id="nr-msg"></div>
       </div>
       <div class="nr-form">
-        <p class="nr-nota nr-versao">versão 12/12 · waveform sem brilho, erros à vista</p>
+        <p class="nr-nota nr-versao">versão 12/12 · chamada: quando ouvi pela 1ª vez</p>
         <p class="nr-nota">Grave a tela do Spotify, uma gravação por música, começando um pouco antes do momento que te pegou. Dê o play uns 7 s antes do momento na 1ª (ela toca abafada por baixo da intro) e uns 3 s antes na 2ª e na 3ª (elas entram por baixo do fim da anterior): o gerador acha onde o som começa e já posiciona o momento. Se precisar, arraste o trecho no mapa da gravação ou use os botões de ajuste fino: ao soltar, toca 5 s a partir do momento. Suba as gravações e as capas e gere. Mantenha a tela ligada e o Safari aberto enquanto grava.</p>
         <div class="nr-geral">
           <label class="nr-campo"><span>Edição nº</span><input type="number" id="nr-edicao" min="1" max="999" value="1"></label>
@@ -4950,7 +4950,7 @@
   <script src="vendor/mp4-muxer.js"></script>
   <script>
     /* =========================================================
-       ABA "NO REPEAT": três músicas que ouvi pela 1ª vez na semana, num vídeo
+       ABA "NO REPEAT": três músicas que, quando ouvi pela 1ª vez, não saíram do repeat, num vídeo
        9:16 com o som dentro, gravado no próprio navegador (feito para o
        iPhone). Estudo aprovado em estudos/no-repeat.html; aqui só o visual
        escolhido (capa de fundo com o vinil). Tudo dentro de uma função, para
@@ -5339,7 +5339,11 @@
         for (;;) { no = papel({ linhas: ['NO'], fonte: 'bricolage', tam: tn, rot: -5, cor: p0, chave }); rp = papel({ linhas: ['REPEAT'], fonte: 'anton', tam: tr, rot: 3, cor: p1, chave: chave + 'r' });
           if (no.w + rp.w - 34 <= W - 2 * (MARGEM + FRANJA) || tn < 90) break; tn -= 8; tr -= 9; }
         const num = papel({ linhas: ['#' + String(ed).padStart(2, '0')], fonte: 'mono', tam: 84, rot: -8, cor: inverso(p2), chave: chave + 'n' });
-        const l2 = papel({ linhas: ['QUE OUVI PELA 1ª VEZ'], fonte: 'bricolage', tam: 46, rot: 2, cor: p2, chave: chave + 'l2' });
+        // a frase é "3 músicas / que, quando ouvi pela 1ª vez, / não saíram do repeat":
+        // o papel do meio encolhe até caber entre as margens
+        let tl = 46, l2;
+        for (;;) { l2 = papel({ linhas: ['QUE, QUANDO OUVI PELA 1ª VEZ,'], fonte: 'bricolage', tam: tl, rot: 2, cor: p2, chave: chave + 'l2' });
+          if (l2.w <= W - 2 * (MARGEM + FRANJA) || tl <= 30) break; tl -= 2; }
         const x0 = MARGEM + FRANJA;
         return (intro = { chave, no, rp, num, l2, pos: { no: [x0, 268], rp: [x0 + no.w - 34, 288], num: [W - MARGEM - FRANJA - num.w, 482] } });
       }
@@ -5411,7 +5415,7 @@
         emCena('num', t, nx + it.num.w / 2, ny + it.num.h / 2, 0, () => colar(it.num, -it.num.w / 2, -it.num.h / 2));
         emCena('l1', t, MARGEM + FRANJA, 1340, 0, (tr) => { const o = 9 * tr.e; ctx.font = '400 132px Anton'; ctx.fillStyle = musicas[0].cor.dom; ctx.fillText('3 MÚSICAS', o, o); ctx.fillStyle = PAPEL; ctx.fillText('3 MÚSICAS', 0, 0); });
         emCena('l2', t, MARGEM + FRANJA + it.l2.w / 2, 1360 + it.l2.h / 2, 0, () => colar(it.l2, -it.l2.w / 2, -it.l2.h / 2));
-        emCena('l3', t, MARGEM + FRANJA, 1506, 0, () => { ctx.font = 'italic 500 58px "Source Serif 4"'; ctx.fillStyle = PAPEL; ctx.fillText('e não saíram do repeat', 0, 0); });
+        emCena('l3', t, MARGEM + FRANJA, 1506, 0, () => { ctx.font = 'italic 500 58px "Source Serif 4"'; ctx.fillStyle = PAPEL; ctx.fillText('não saíram do repeat', 0, 0); });
         // a capa de cima (a 1ª música) não some no mergulho: perde a borda e o balanço
         ctx.globalAlpha = 1;
         capaIntro(2, t, 1 - e);
