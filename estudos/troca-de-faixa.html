@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>underscore // estudo · troca de faixa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=DM+Sans:opsz,wght@9..40,300..700&family=JetBrains+Mono:wght@400;500;700&family=Anton&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400;1,8..60,500&display=swap"
+    rel="stylesheet">
+
+  <!--
+    ESTUDO, não produção. A troca de uma música para a outra no vídeo "no repeat".
+    Hoje a tela inteira da música nova entra por cima da anterior em 0,35 s: a
+    capa e o fundo misturando ficam bem, mas título, álbum, artista, número,
+    tempos e waveform das duas aparecem um sobre o outro.
+
+    Aqui, quatro jeitos de trocar só as informações, rodando em laço sobre o
+    fim da música 2 e o começo da 3. A capa, o fundo e o disco são os mesmos do
+    gerador (código copiado de index.html); as capas são desenhadas aqui, para o
+    estudo não depender de imagem. A linha embaixo do vídeo é o som: o fade-out
+    de 1,6 s, o corte da imagem e o fade-in de 0,5 s, os mesmos do gerador.
+  -->
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: #0b0b0b; color: #ddd; font-family: 'DM Sans', sans-serif; font-size: 15px;
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 22px; grid-template-columns: 1fr; }
+    @media (min-width: 900px) { .wrap { grid-template-columns: 420px 1fr; align-items: start; } .palco { position: sticky; top: 16px; } }
+    h1 { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; margin: 0 0 6px; color: #fff; }
+    h1 span { color: #7a7a7a; }
+    h2 { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; margin: 0 0 8px; color: #e9e2d4; }
+    p { margin: 0 0 10px; line-height: 1.55; }
+    .note { font-size: 13px; color: #8a8a8a; line-height: 1.5; margin: 0 0 10px; }
+    /* no celular, o vídeo, a linha do som e os botões cabem numa tela só */
+    .palco canvas#tela { display: block; height: 50vh; height: min(50svh, calc((100vw - 32px) * 16 / 9)); width: auto; max-width: 100%; margin: 0 auto; background: #111; border-radius: 14px; }
+    .palco canvas#linha { width: 100%; max-width: 420px; display: block; margin: 8px auto 0; touch-action: none; cursor: ew-resize; }
+    .acoes { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px auto 0; max-width: 420px; }
+    button {
+      font: inherit; color: #eee; background: #1b1b1b; border: 1px solid #333; border-radius: 10px; padding: 8px 9px;
+      cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .03em; text-transform: uppercase;
+    }
+    button.ativo { background: #e9e2d4; color: #111; border-color: #e9e2d4; font-weight: 700; }
+    .ideia { border: 1px solid #262626; border-radius: 14px; padding: 16px; background: #121212; margin-bottom: 14px; cursor: pointer; }
+    .ideia.ativa { border-color: #e9e2d4; }
+    .ideia .ref, .ideia .opiniao { font-size: 13.5px; color: #a9a59c; }
+    .ideia .opiniao b { color: #e9e2d4; font-weight: 600; }
+    .rotulo { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #7a7a7a; }
+    .leitura { border-left: 2px solid #e0a060; padding: 4px 0 4px 14px; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="palco">
+      <h1>no repeat <span>// troca de faixa</span></h1>
+      <p class="note">o fim da música 2 entrando na 3, em laço. Arraste a linha do som para ver quadro a quadro.</p>
+      <canvas id="tela" width="1080" height="1920"></canvas>
+      <canvas id="linha" width="840" height="170"></canvas>
+      <div class="acoes" id="botoes">
+        <button data-ideia="hoje">hoje</button>
+        <button data-ideia="rolo">1 rolo</button>
+        <button data-ideia="cursor">2 cursor</button>
+        <button data-ideia="capa">3 capa</button>
+        <button data-ideia="cartela">4 cartela</button>
+      </div>
+      <div class="acoes">
+        <button id="tocar">pausar</button>
+        <button id="lento">câmera lenta</button>
+      </div>
+    </div>
+
+    <div>
+      <p>Na troca de hoje, a tela inteira da música nova entra por cima da anterior em 0,35 s. Na capa e no fundo a mistura funciona. No texto, não: título, álbum, artista, número, tempos e waveform das duas aparecem um sobre o outro.</p>
+      <p><span class="rotulo">vale para as quatro</span><br>O texto de uma música nunca divide espaço com o da outra. A capa e o fundo continuam se misturando em 0,35 s. A waveform abaixa junto com o volume no fade-out: quando o corte chega, ela já virou os pontinhos, e a da música nova nasce dali. O "02" vira "03" como contador: só o dígito que muda rola.</p>
+
+      <section class="ideia" data-ideia="hoje">
+        <h2>hoje</h2>
+        <p>A tela da música nova entra por cima da anterior em 0,35 s, com tudo junto. É o quadro do seu print.</p>
+      </section>
+
+      <section class="ideia" data-ideia="rolo">
+        <h2>1 · rolo</h2>
+        <p>Cada linha é uma janela. No corte, cada letra velha sobe e sai, e a nova sobe e entra, numa varredura da esquerda para a direita, uma linha depois da outra. Em toda a largura, a velha e a nova ficam sempre a uma linha de distância, então nunca se encostam.</p>
+        <p class="ref"><span class="rotulo">referência</span><br>Painel de aeroporto (split-flap, os Solari) e contador mecânico. A técnica é a máscara por linha com atraso por letra.</p>
+        <p class="opiniao"><b>Opinião:</b> o mais limpo e o mais fácil de ler, porque não tem como sobrepor. Mas é um efeito conhecido: fica elegante, não fica seu.</p>
+      </section>
+
+      <section class="ideia" data-ideia="cursor">
+        <h2>2 · cursor</h2>
+        <p>O "_" da assinatura sai do lugar e vira um cursor de texto. Vai até o fim do bloco e seleciona tudo andando para trás, como quem arrasta o dedo. No corte, a seleção some, como quem aperta apagar. Depois o cursor digita o título novo, desce para o álbum e o artista, pisca e volta para a assinatura.</p>
+        <p class="ref"><span class="rotulo">referência</span><br>O próprio nome do perfil (o "_" é um cursor), a digitação do "_underscore apresenta" na intro e a seleção em bloco dos editores de texto.</p>
+        <p class="opiniao"><b>Opinião:</b> o mais seu e o mais ousado. Selecionar, apagar e digitar é um gesto que qualquer pessoa reconhece no celular, e ele conta o que o perfil é: alguém escrevendo sobre música. O risco é a digitação parecer barata; aqui ela é rápida (o título inteiro em menos de meio segundo).</p>
+      </section>
+
+      <section class="ideia" data-ideia="capa">
+        <h2>3 · volta pra capa</h2>
+        <p>O disco já volta para dentro da capa no fade-out. Agora o texto vai junto: o bloco sobe e some atrás da borda de baixo da capa enquanto o disco se recolhe. Na música nova, o disco sai pela direita e o texto desce de trás da capa.</p>
+        <p class="ref"><span class="rotulo">referência</span><br>A mecânica do próprio vinil: tudo sai da capa e volta para ela. A borda da capa serve de máscara.</p>
+        <p class="opiniao"><b>Opinião:</b> o mais coerente com o que já existe, porque som, disco e texto saem juntos. É discreto: quem não reparar só vê uma troca limpa, o que pode ser exatamente o certo.</p>
+      </section>
+
+      <section class="ideia" data-ideia="cartela">
+        <h2>4 · cartela</h2>
+        <p>O texto velho apaga antes do corte. No corte, o título novo entra gigante no meio da tela, como cartela de cinema. Segura um instante e encolhe até o lugar dele, e o álbum e o artista aparecem embaixo.</p>
+        <p class="ref"><span class="rotulo">referência</span><br>As cartelas de título do cinema (Saul Bass e o que veio depois) e a capa de single, onde o nome é a imagem.</p>
+        <p class="opiniao"><b>Opinião:</b> o mais disruptivo: por meio segundo o nome manda na tela. Mas ele tampa a capa justo no começo da música nova, e a capa é o gancho visual do vídeo.</p>
+      </section>
+
+      <div class="leitura" id="leitura">
+        <h2>minha leitura</h2>
+        <p>Eu iria no <b>2 · cursor</b>. É a única das quatro que só existe no underscore: o "_" da assinatura trabalhando é a marca se mexendo, não um efeito de transição genérico. A seleção começa ainda no fim da música, então quem está assistindo percebe que vem outra antes do corte, e isso segura a pessoa no vídeo. Se achar que é personalidade demais, a <b>3 · volta pra capa</b> é a escolha segura: discreta, coerente com o disco e sem nada para dar errado.</p>
+        <p>A 1 é bonita, mas qualquer perfil pode usar. A 4 eu descartaria: tampar a capa no começo da música gasta o melhor quadro do vídeo.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      /* =========================================================
+         MEDIDAS E SOM (os mesmos do gerador)
+         ========================================================= */
+      const W = 1080, H = 1920, MARGEM = 140, FRANJA = 20, PAPEL = '#F4F1EA';
+      const CLIP = 18, FADE_OUT = 1.6, FADE_IN = 0.5, TRANS = 0.35;
+      const T0 = -2.4, T1 = 2.9, PAUSA = 0.9; // a janela do laço, em segundos em volta do corte
+      const COL = { x: 180, w: 720 }, MANGA = { x: 180, y: 456, l: 560 };
+      const cl = (x) => Math.max(0, Math.min(1, x));
+      const easeOut = (x) => 1 - Math.pow(1 - cl(x), 3);
+      const emInOut = (x) => { x = cl(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+      const volta = (x) => { x = cl(x); const c1 = 0.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+      // volume das duas músicas em volta do corte (cosseno na saída, seno na entrada, como no gerador)
+      const gVelha = (u) => (u < -FADE_OUT ? 1 : u < 0 ? Math.cos(((u + FADE_OUT) / FADE_OUT) * Math.PI / 2) : 0);
+      const gNova = (u) => (u < 0 ? 0 : u < FADE_IN ? Math.sin((u / FADE_IN) * Math.PI / 2) : 1);
+
+      /* =========================================================
+         COR (mesma conta do gerador)
+         ========================================================= */
+      function hexToRgb(hex) { const h = hex.replace('#', ''); return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) }; }
+      function rgbToHex(r, g, b) { return '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join(''); }
+      function hexToHsl(hex) {
+        let { r, g, b } = hexToRgb(hex); r /= 255; g /= 255; b /= 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b); let h = 0, s = 0; const l = (max + min) / 2;
+        if (max !== min) { const d = max - min; s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          if (max === r) h = (g - b) / d + (g < b ? 6 : 0); else if (max === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; }
+        return { h, s: s * 100, l: l * 100 };
+      }
+      function hslToHex(h, s, l) {
+        s /= 100; l /= 100; const k = (n) => (n + h / 30) % 12; const a = s * Math.min(l, 1 - l);
+        const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+        return rgbToHex(f(0) * 255, f(8) * 255, f(4) * 255);
+      }
+      function extrairDominante(img) {
+        const c = document.createElement('canvas'); const n = 120; c.width = c.height = n;
+        const g = c.getContext('2d'); g.drawImage(img, 0, 0, n, n);
+        const d = g.getImageData(0, 0, n, n).data; const baldes = {}; let vivos = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], gg = d[i + 1], b = d[i + 2]; const lum = 0.299 * r + 0.587 * gg + 0.114 * b;
+          if (Math.max(r, gg, b) - Math.min(r, gg, b) >= 35) vivos++;
+          if (lum < 35 || lum > 225 || Math.max(r, gg, b) - Math.min(r, gg, b) < 35) continue;
+          const k = [r, gg, b].map((v) => Math.round(v / 32) * 32).join(','); baldes[k] = (baldes[k] || 0) + 1;
+        }
+        const top = Object.entries(baldes).sort((a, b) => b[1] - a[1])[0];
+        if (!top || vivos / (d.length / 4) < 0.06) return null;
+        let [r, gg, b] = top[0].split(',').map(Number); const lum = 0.299 * r + 0.587 * gg + 0.114 * b;
+        if (lum < 80) { const f = 80 / Math.max(lum, 1); r *= f; gg *= f; b *= f; }
+        return rgbToHex(r, gg, b);
+      }
+      function paletaDe(dom) {
+        if (!dom) return { bg: '#0c0b0a', fg: PAPEL, dom: '#8f8a82', det: PAPEL, vivo: '#2b2a28', papel: '#e9e4d9', franja: '#ffffff', tinta: '#0d0c0b' };
+        const { h, s } = hexToHsl(dom); const hc = (h + 180) % 360;
+        return { bg: hslToHex(h, 32, 6), fg: PAPEL, dom, det: hslToHex(hc, 58, 55), vivo: hslToHex(h, Math.max(58, s), 40),
+          papel: hslToHex(hc, 48, 72), franja: hslToHex(hc, 40, 91), tinta: hslToHex(h, 32, 8) };
+      }
+
+      /* =========================================================
+         PAPEL RASGADO (a tag "NO REPEAT #01", igual ao gerador)
+         ========================================================= */
+      const FONTES = { bricolage: (t) => `800 ${t}px "Bricolage Grotesque"`, anton: (t) => `400 ${t}px Anton`, mono: (t) => `700 ${t}px "JetBrains Mono"` };
+      function semente(str) {
+        let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+        return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; };
+      }
+      function papel(o) {
+        const rnd = semente(JSON.stringify([o.linhas, o.fonte, o.tam, o.rot, o.chave]));
+        const font = FONTES[o.fonte](o.tam);
+        const m = document.createElement('canvas').getContext('2d'); m.font = font;
+        const meds = o.linhas.map((l) => m.measureText(l));
+        const asc = Math.max(...meds.map((x) => x.actualBoundingBoxAscent)), desc = Math.max(...meds.map((x) => x.actualBoundingBoxDescent));
+        const tw = Math.max(...meds.map((x) => x.width)), th = asc + desc;
+        const w = Math.ceil(tw + o.tam * 0.52), h = Math.ceil(th + o.tam * 0.4);
+        const a = o.rot * Math.PI / 180, margem = 34;
+        const CW = Math.ceil(Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a))) + margem * 2;
+        const CH = Math.ceil(Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a))) + margem * 2;
+        const c = document.createElement('canvas'); c.width = CW; c.height = CH;
+        const g = c.getContext('2d');
+        g.translate(CW / 2, CH / 2); g.rotate(a); g.translate(-w / 2, -h / 2);
+        const base = [];
+        const lado = (x0, y0, x1, y1, nx, ny) => { const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 3));
+          for (let i = 0; i < n; i++) { const t = i / n; base.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, nx, ny]); } };
+        lado(0, 0, w, 0, 0, -1); lado(w, 0, w, h, 1, 0); lado(w, h, 0, h, 0, 1); lado(0, h, 0, 0, -1, 0);
+        const N = base.length;
+        const suave = (k) => { const v = Array.from({ length: k }, () => rnd() * 2 - 1);
+          return (i) => { const x = (i / N) * k, j = Math.floor(x) % k, f = (1 - Math.cos((x - Math.floor(x)) * Math.PI)) / 2; return v[j] * (1 - f) + v[(j + 1) % k] * f; }; };
+        const amp = Math.max(4.5, o.tam / 22);
+        const onda = suave(Math.max(3, Math.round(N / 10))), fr = suave(Math.max(3, Math.round(N / 6)));
+        const fora = [], dentro = [];
+        base.forEach(([x, y, nx, ny], i) => { const ov = onda(i) * amp;
+          const ext = ov + 1.2 + (rnd() - 0.5) * 2.2, int = ov - (2.2 + fr(i) * 2 + rnd() * 1.4) * (amp / 4.5);
+          fora.push([x + nx * ext, y + ny * ext]); dentro.push([x + nx * int, y + ny * int]); });
+        const tracar = (pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
+        g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 16 + o.tam / 10; g.shadowOffsetX = 5; g.shadowOffsetY = 8 + o.tam / 20;
+        tracar(fora); g.fillStyle = o.cor.franja; g.fill(); g.restore();
+        tracar(dentro); g.fillStyle = o.cor.papel; g.fill();
+        g.save(); tracar(dentro); g.clip();
+        for (let i = 0; i < (w * h) / 30; i++) {
+          g.fillStyle = rnd() < 0.55 ? `rgba(60,45,25,${0.05 + rnd() * 0.09})` : `rgba(255,250,240,${0.07 + rnd() * 0.12})`;
+          g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2.5, 1 + rnd() * 2.5);
+        }
+        g.strokeStyle = 'rgba(255,250,238,.33)'; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(0, h * (0.3 + rnd() * 0.4)); g.lineTo(w, h * (0.3 + rnd() * 0.4)); g.stroke();
+        const tinta = document.createElement('canvas'); tinta.width = w; tinta.height = h;
+        const t = tinta.getContext('2d'); t.fillStyle = o.cor.tinta; t.font = font;
+        t.fillText(o.linhas[0], (w - meds[0].width) / 2, (h - th) / 2 + asc);
+        t.globalCompositeOperation = 'destination-out';
+        for (let i = 0; i < (w * h) / 22; i++) { t.fillStyle = `rgba(0,0,0,${0.2 + rnd() * 0.6})`; t.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 1.6, 1 + rnd() * 1.6); }
+        g.drawImage(tinta, 0, 0); g.restore();
+        return { c, CW, CH, w, h };
+      }
+      const inverso = (cor) => ({ papel: cor.tinta, franja: cor.franja, tinta: cor.franja });
+      function montarTag(cor, edicao) {
+        const chave = 'no-repeat-' + edicao;
+        const a = papel({ linhas: ['NO'], fonte: 'bricolage', tam: 76, rot: -4, cor, chave });
+        const b = papel({ linhas: ['REPEAT'], fonte: 'anton', tam: 88, rot: 2, cor, chave: chave + 'b' });
+        const n = papel({ linhas: ['#' + String(edicao).padStart(2, '0')], fonte: 'mono', tam: 46, rot: -6, cor: inverso(cor), chave: chave + 'n' });
+        const x0 = MARGEM + FRANJA, y0 = 196;
+        return [{ p: a, x: x0, y: y0 }, { p: b, x: x0 + a.w - 14, y: y0 + 20 }, { p: n, x: x0 + a.w + b.w - 10, y: y0 + 4 }];
+      }
+
+      /* =========================================================
+         DESENHO: base
+         ========================================================= */
+      const tela = document.getElementById('tela'), ctx = tela.getContext('2d');
+      const colar = (pe, x, y) => ctx.drawImage(pe.c, Math.round(x + pe.w / 2 - pe.CW / 2), Math.round(y + pe.h / 2 - pe.CH / 2));
+      const grao = (() => { const c = document.createElement('canvas'); c.width = c.height = 240; const g = c.getContext('2d'); const im = g.createImageData(240, 240);
+        for (let i = 0; i < im.data.length; i += 4) im.data[i + 3] = Math.round(((Math.random() + Math.random()) / 2) * 0.13 * 255);
+        g.putImageData(im, 0, 0); return ctx.createPattern(c, 'repeat'); })();
+      const comGrao = (a = 0.55) => { ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = grao; ctx.fillRect(0, 0, W, H); ctx.restore(); };
+      const mmss = (s) => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+      const seg = (txt) => { const m = String(txt || '').trim().match(/^(\d+):(\d{1,2})$/); return m ? +m[1] * 60 + +m[2] : null; };
+      function caber(texto, fonte, max, de, ate) { let t = de; ctx.font = fonte(t); while (ctx.measureText(texto).width > max && t > ate) { t -= 1; ctx.font = fonte(t); } return t; }
+      function espacado(texto, x, y, esp, alinhar) {
+        const larg = [...texto].reduce((s, ch) => s + ctx.measureText(ch).width + esp, -esp);
+        let cx = alinhar === 'right' ? x - larg : x; for (const ch of texto) { ctx.fillText(ch, cx, y); cx += ctx.measureText(ch).width + esp; } return larg;
+      }
+
+      // capas do estudo, desenhadas aqui (a página não depende de imagem)
+      function capaQuente() {
+        const n = 600, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), r = semente('quente');
+        const fundo = g.createLinearGradient(0, 0, n, n); fundo.addColorStop(0, '#e2563f'); fundo.addColorStop(1, '#a8233a'); g.fillStyle = fundo; g.fillRect(0, 0, n, n);
+        g.fillStyle = '#f6d9b8'; g.beginPath(); g.arc(390, 210, 120, 0, 6.283); g.fill();
+        g.fillStyle = '#3a0f1c'; g.beginPath(); g.moveTo(0, 430); g.bezierCurveTo(150, 360, 260, 470, 380, 400); g.bezierCurveTo(470, 350, 540, 420, 600, 390); g.lineTo(600, 600); g.lineTo(0, 600); g.fill();
+        g.fillStyle = '#5c1626'; g.beginPath(); g.ellipse(170, 455, 46, 60, 0, 0, 6.283); g.fill(); g.fillRect(110, 490, 120, 120);
+        for (let i = 0; i < 3500; i++) { g.fillStyle = `rgba(255,240,220,${r() * 0.08})`; g.fillRect(r() * n, r() * n, 2, 2); }
+        return c;
+      }
+      function capaAzul() {
+        const n = 600, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), r = semente('azul');
+        g.fillStyle = '#1a24b8'; g.fillRect(0, 0, n, n);
+        g.fillStyle = 'rgba(160,175,255,.22)'; g.beginPath(); g.moveTo(0, 90); g.lineTo(600, 40); g.lineTo(600, 250); g.lineTo(0, 290); g.fill();
+        g.filter = 'blur(10px)'; g.fillStyle = 'rgba(8,10,70,.7)';
+        [[150, 330, 62], [300, 300, 58], [455, 320, 60]].forEach(([x, y, rr]) => { g.beginPath(); g.ellipse(x, y, rr * 0.8, rr, 0, 0, 6.283); g.fill(); g.fillRect(x - rr * 1.3, y + rr * 0.8, rr * 2.6, 400); });
+        g.filter = 'none';
+        for (let i = 0; i < 1800; i++) { g.fillStyle = `rgba(0,0,30,${r() * 0.35})`; g.fillRect(r() * n, r() * n, 2, 2); }
+        return c;
+      }
+      const capaEm = (m, x, y, l) => ctx.drawImage(m.capa, x, y, l, l);
+      function borrado(m) {
+        if (m.borrado) return m.borrado;
+        const im = m.capa, s0 = Math.min(im.width, im.height);
+        const a = document.createElement('canvas'); a.width = a.height = 24;
+        a.getContext('2d').drawImage(im, (im.width - s0) / 2, (im.height - s0) / 2, s0, s0, 0, 0, 24, 24);
+        const b = document.createElement('canvas'); b.width = b.height = 160; const gb = b.getContext('2d'); gb.imageSmoothingQuality = 'high'; gb.drawImage(a, 0, 0, 160, 160);
+        const c = document.createElement('canvas'); c.width = W; c.height = H; const gc = c.getContext('2d'); gc.imageSmoothingQuality = 'high';
+        gc.drawImage(b, (W - H) / 2, 0, H, H);
+        gc.fillStyle = 'rgba(8,7,6,.52)'; gc.fillRect(0, 0, W, H);
+        return (m.borrado = c);
+      }
+      const discos = {};
+      function disco(r) {
+        if (discos[r]) return discos[r];
+        const c = document.createElement('canvas'); c.width = c.height = r * 2 + 4; const g = c.getContext('2d'); g.translate(r + 2, r + 2);
+        g.fillStyle = '#0d0d0d'; g.beginPath(); g.arc(0, 0, r, 0, 6.283); g.fill();
+        for (let rr = r * 0.37; rr < r - 6; rr += 4) { g.strokeStyle = `rgba(255,255,255,${Math.round(rr) % 12 < 4 ? 0.07 : 0.035})`; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, rr, 0, 6.283); g.stroke(); }
+        const br = g.createLinearGradient(-r, -r, r, r);
+        br.addColorStop(0.3, 'rgba(255,255,255,0)'); br.addColorStop(0.47, 'rgba(255,255,255,.10)'); br.addColorStop(0.53, 'rgba(255,255,255,.10)'); br.addColorStop(0.7, 'rgba(255,255,255,0)');
+        g.fillStyle = br; g.beginPath(); g.arc(0, 0, r, 0, 6.283); g.fill();
+        return (discos[r] = c);
+      }
+
+      /* =========================================================
+         AS DUAS MÚSICAS DO ESTUDO (as do seu print)
+         ========================================================= */
+      let A, B;
+      function montarMusicas() {
+        A = { titulo: 'I Got Heaven', album: 'I Got Heaven', artista: 'Mannequin Pussy', comeca: '0:52', duracao: '3:11', num: 2, capa: capaQuente() };
+        B = { titulo: 'Cerebral Key', album: 'Single', artista: 'Noah Yorke', comeca: '1:47', duracao: '3:51', num: 3, capa: capaAzul() };
+        [A, B].forEach((m) => { m.cor = paletaDe(extrairDominante(m.capa)); m.tag = montarTag(m.cor, 1); });
+      }
+
+      /* =========================================================
+         WAVEFORM (a mesma conta de cor do gerador; os picos aqui são inventados)
+         ========================================================= */
+      const BARRAS = 60;
+      function picos(m) {
+        if (m.picos) return m.picos;
+        const r = semente(m.titulo + m.artista); let y = 0.5;
+        return (m.picos = Array.from({ length: BARRAS }, () => (y = Math.max(0.15, Math.min(1, y + (r() - 0.5) * 0.5)))));
+      }
+      const lumRel = ({ r, g, b }) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      const contraste = (a, b) => { const x = lumRel(a), y = lumRel(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      function coresDaCapa(m) {
+        if (m.coresWave) return m.coresWave;
+        const c = document.createElement('canvas'), n = 96; c.width = c.height = n;
+        const g = c.getContext('2d'); g.drawImage(m.capa, 0, 0, n, n);
+        const d = g.getImageData(0, 0, n, n).data, baldes = {};
+        for (let k = 0; k < d.length; k += 4) { const r = d[k], gg = d[k + 1], b = d[k + 2];
+          if (Math.max(r, gg, b) - Math.min(r, gg, b) < 40) continue;
+          const chave = [r, gg, b].map((v) => Math.round(v / 32) * 32).join(','); baldes[chave] = (baldes[chave] || 0) + 1; }
+        const tons = [];
+        Object.entries(baldes).sort((a, b) => b[1] - a[1]).forEach(([k, q]) => {
+          if (tons.length >= 4 || q < (n * n) * 0.01) return;
+          const [r, gg, b] = k.split(',').map(Number), hx = rgbToHex(r, gg, b), { h, s } = hexToHsl(hx);
+          if (tons.some((t) => Math.min(Math.abs(t.h - h), 360 - Math.abs(t.h - h)) < 22)) return;
+          tons.push({ h, s });
+        });
+        const bg = borrado(m).getContext('2d').getImageData(COL.x, 1300, COL.w, 70).data; let r = 0, gg = 0, b = 0, q = 0;
+        for (let k = 0; k < bg.length; k += 16) { r += bg[k]; gg += bg[k + 1]; b += bg[k + 2]; q++; }
+        const fundo = { r: r / q, g: gg / q, b: b / q };
+        if (!tons.length) return (m.coresWave = [PAPEL, '#d9d3c7', '#efe9dd'].map(hexToRgb));
+        return (m.coresWave = tons.map(({ h, s }) => { let L = 58, S = Math.max(55, Math.min(85, s + 10)), cor = hexToRgb(hslToHex(h, S, L));
+          while (contraste(cor, fundo) < 3.5 && L < 92) { L += 3; cor = hexToRgb(hslToHex(h, S, L)); }
+          return cor; }));
+      }
+      function corArco(pos, m) {
+        const ARCO = coresDaCapa(m), n = ARCO.length, x = (((pos % 1) + 1) % 1) * n, a = ARCO[Math.floor(x) % n], b = ARCO[(Math.floor(x) + 1) % n], f = x - Math.floor(x), s = f * f * (3 - 2 * f);
+        return `rgb(${Math.round(a.r + (b.r - a.r) * s)},${Math.round(a.g + (b.g - a.g) * s)},${Math.round(a.b + (b.b - a.b) * s)})`;
+      }
+      // volume: 1 é a altura normal; perto de 0 as barras somem e só ficam os pontinhos,
+      // que são os mesmos da waveform que ainda não foi escrita
+      function onda(m, t, volume = 1) {
+        const v = picos(m), passo = COL.w / BARRAS, wy = 1334, prog = cl(t / CLIP), T = (m === B ? CLIP : 0) + t;
+        ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = passo * 0.55;
+        v.forEach((x, k) => {
+          const cresce = cl((prog - k / BARRAS) * BARRAS), e = easeOut(cresce), bx = COL.x + passo * (k + 0.5);
+          ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(244,241,234,.22)';
+          ctx.beginPath(); ctx.moveTo(bx, wy); ctx.lineTo(bx, wy + 0.01); ctx.stroke();
+          if (cresce <= 0) return;
+          const h = x * 50 * e * volume;
+          ctx.globalAlpha = (0.35 + 0.65 * e) * cl(volume * 1.6); ctx.strokeStyle = corArco((k / BARRAS) * 0.7 + T / 7, m);
+          ctx.beginPath(); ctx.moveTo(bx, wy - h / 2); ctx.lineTo(bx, wy + h / 2 + 0.01); ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      /* =========================================================
+         A CENA: fundo, tag, número "DE 03", disco, capa e assinatura.
+         O que é de cada música e precisa trocar (título, álbum, artista,
+         número, tempos) fica fora daqui, com cada ideia.
+         ========================================================= */
+      const ASS = { tam: 24, y: 1450 };
+      function assinatura(m, semTraco) {
+        ctx.font = `700 ${ASS.tam}px "Bricolage Grotesque"`;
+        const sw = ctx.measureText('_underscore').width, sx = COL.x + COL.w - sw, uw = ctx.measureText('_').width;
+        ctx.save(); ctx.globalAlpha *= 0.75;
+        if (!semTraco) { ctx.fillStyle = m.cor.det; ctx.fillText('_', sx, ASS.y); }
+        ctx.fillStyle = PAPEL; ctx.fillText('underscore', sx + uw, ASS.y);
+        ctx.restore();
+        return sx;
+      }
+      function cena(m, t, o = {}) {
+        ctx.drawImage(borrado(m), 0, 0); comGrao();
+        for (const { p: pe, x, y } of m.tag) colar(pe, x, y);
+        ctx.font = '500 20px "JetBrains Mono"'; ctx.fillStyle = 'rgba(244,241,234,.55)'; espacado('DE 03', W - MARGEM, 356, 4, 'right');
+        const { x: lx, y: ly, l } = MANGA, r = 250, dxf = lx + l - 30, dy = ly + l / 2;
+        const sai = easeOut((t - 0.12) / 0.75) * (1 - emInOut((t - (CLIP - FADE_OUT)) / FADE_OUT));
+        const dx = (lx + l / 2) + (dxf - (lx + l / 2)) * sai, ang = t * (33.3 / 60) * Math.PI * 2;
+        if (sai > 0) {
+          ctx.drawImage(disco(r), dx - r - 2, dy - r - 2);
+          ctx.save(); ctx.translate(dx, dy); ctx.rotate(ang);
+          ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r * 0.34, 0, 6.283); ctx.clip(); capaEm(m, -r * 0.34, -r * 0.34, r * 0.68); ctx.restore();
+          ctx.fillStyle = '#0d0d0d'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, 6.283); ctx.fill();
+          ctx.restore();
+        }
+        ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 60; ctx.shadowOffsetY = 24; ctx.fillStyle = '#000'; ctx.fillRect(lx, ly, l, l); ctx.restore();
+        capaEm(m, lx, ly, l);
+        assinatura(m, o.semTraco);
+      }
+      // a capa e o fundo continuam se misturando em 0,35 s depois do corte (como hoje)
+      function cenas(u, o) {
+        if (u < 0) { cena(A, CLIP + u, o); return; }
+        cena(A, CLIP, o);
+        ctx.save(); ctx.globalAlpha = cl(u / TRANS); cena(B, u, o); ctx.restore();
+      }
+
+      /* =========================================================
+         AS INFORMAÇÕES: linhas medidas letra a letra
+         ========================================================= */
+      const fT = (n) => `800 ${n}px "Bricolage Grotesque"`, fA = (n) => `italic 400 ${n}px "Source Serif 4"`;
+      function linhas(m) {
+        const tt = caber(m.titulo, fT, COL.w, 66, 38), ta = caber(m.album, fA, COL.w, 36, 24);
+        return [
+          { txt: m.titulo, font: fT(tt), tam: tt, cor: PAPEL, x: COL.x, y: 1140 },
+          { txt: m.album, font: fA(ta), tam: ta, cor: 'rgba(244,241,234,.88)', x: COL.x, y: 1192 },
+          { txt: m.artista.toUpperCase(), font: '500 23px "JetBrains Mono"', tam: 23, cor: 'rgba(244,241,234,.7)', x: COL.x, y: 1236, esp: 4.5 },
+        ];
+      }
+      const numero = (m) => ({ txt: String(m.num).padStart(2, '0'), font: '400 118px Anton', tam: 118, cor: PAPEL, sombra: m.cor.dom, dir: W - MARGEM, y: 322 });
+      function tempos(m, t) {
+        const ini = seg(m.comeca), tot = seg(m.duracao), agora = ini + Math.min(t, CLIP), f = '500 21px "JetBrains Mono"', cor = 'rgba(244,241,234,.6)';
+        return [{ txt: mmss(agora), font: f, tam: 21, cor, x: COL.x, y: 1396 }, { txt: '-' + mmss(tot - agora), font: f, tam: 21, cor, dir: COL.x + COL.w, y: 1396 }];
+      }
+      function glifos(L) {
+        ctx.font = L.font; const chars = [...L.txt], esp = L.esp || 0; let acc = '';
+        const gl = chars.map((ch, k) => { const g = { ch, x: ctx.measureText(acc).width + esp * k, w: ctx.measureText(ch).width }; acc += ch; return g; });
+        const larg = ctx.measureText(L.txt).width + esp * Math.max(0, chars.length - 1);
+        const x0 = L.dir != null ? L.dir - larg : L.x;
+        gl.forEach((g) => { g.x += x0; });
+        return { gl, larg, x0 };
+      }
+      const banda = (L) => ({ y0: L.y - L.tam * 0.98, y1: L.y + L.tam * 0.3 + (L.sombra ? 8 : 0) });
+      function letra(L, g, dx, dy) {
+        if (L.sombra) { ctx.fillStyle = L.sombra; ctx.fillText(g.ch, g.x + dx + 8, L.y + dy + 8); }
+        ctx.fillStyle = L.cor; ctx.fillText(g.ch, g.x + dx, L.y + dy);
+      }
+      function texto(L, dx = 0, dy = 0, ate) {
+        const { gl } = glifos(L); ctx.font = L.font;
+        gl.slice(0, ate == null ? gl.length : ate).forEach((g) => letra(L, g, dx, dy));
+      }
+
+      // o rolo: a letra velha sobe e sai, a nova sobe e entra, numa varredura
+      // da esquerda para a direita. Na mesma coluna as duas ficam sempre a uma
+      // altura de linha de distância, então nunca se encostam
+      function rolar(Lv, Ln, u, t0, varre, dur, o = {}) {
+        const bv = banda(Lv), bn = banda(Ln), y0 = Math.min(bv.y0, bn.y0), y1 = Math.max(bv.y1, bn.y1), alt = y1 - y0;
+        const ref = o.ref ?? COL.x, fase = (x) => emInOut((u - t0 - ((x - ref) / COL.w) * varre) / dur);
+        const gv = glifos(Lv).gl, gn = glifos(Ln).gl;
+        const igual = (k) => o.soMuda && gv[k] && gn[k] && gv[k].ch === gn[k].ch && Math.abs(gv[k].x - gn[k].x) < 1;
+        ctx.save(); ctx.beginPath(); ctx.rect(0, y0, W, alt); ctx.clip();
+        ctx.font = Lv.font;
+        gv.forEach((g, k) => { if (igual(k)) { letra(Lv, g, 0, 0); return; } const p = fase(g.x); if (p < 1) letra(Lv, g, 0, -alt * p); });
+        ctx.font = Ln.font;
+        gn.forEach((g, k) => { if (igual(k)) return; const p = fase(g.x); if (p > 0) letra(Ln, g, 0, alt * (1 - p)); });
+        ctx.restore();
+      }
+      const rolarNumero = (u, t0 = 0) => rolar(numero(A), numero(B), u, t0, 0.05, 0.42, { soMuda: true, ref: W - MARGEM - 130 });
+      // os tempos acompanham a waveform: somem com o volume e voltam depois do corte
+      function temposComuns(u, entra = 0.25) {
+        ctx.save();
+        if (u < 0) { ctx.globalAlpha = gVelha(u); tempos(A, CLIP + u).forEach((L) => texto(L)); }
+        else { ctx.globalAlpha = easeOut((u - entra) / 0.35); tempos(B, u).forEach((L) => texto(L)); }
+        ctx.restore();
+      }
+      const ondaComum = (u) => (u < 0 ? onda(A, CLIP + u, gVelha(u)) : onda(B, u, 1));
+
+      /* =========================================================
+         AS IDEIAS
+         ========================================================= */
+      const IDEIAS = {};
+
+      // hoje: a tela nova inteira entra por cima da velha
+      function completa(m, t) { cena(m, t); texto(numero(m)); linhas(m).forEach((L) => texto(L)); onda(m, t); tempos(m, t).forEach((L) => texto(L)); }
+      IDEIAS.hoje = (u) => {
+        if (u < 0) { completa(A, CLIP + u); return; }
+        completa(A, CLIP);
+        ctx.save(); ctx.globalAlpha = cl(u / TRANS); completa(B, u); ctx.restore();
+      };
+
+      // 1 · rolo
+      IDEIAS.rolo = (u) => {
+        cenas(u); ondaComum(u);
+        const LA = linhas(A), LB = linhas(B);
+        LA.forEach((L, k) => rolar(L, LB[k], u, 0.02 + k * 0.08, 0.3, 0.42));
+        rolarNumero(u);
+        const ta = tempos(A, CLIP + Math.min(0, u)), tb = tempos(B, Math.max(0, u));
+        ta.forEach((L, k) => rolar(L, tb[k], u, 0.3, 0.3, 0.36));
+      };
+
+      // 2 · cursor: o "_" da assinatura seleciona, apaga no corte e digita
+      const CUR = { sai: -1.12, viagem: 0.38, sel: [0.15, 0.12, 0.22], tipo0: 0.05, pisca: 0.9, volta: 0.4 };
+      function planoCursor() {
+        const LA = linhas(A), LB = linhas(B);
+        // seleção de trás para frente: artista, álbum, título (o cursor termina no começo do título,
+        // que é onde a digitação começa)
+        let t = CUR.sai + CUR.viagem + 0.04; const sel = [];
+        [2, 1, 0].forEach((k, j) => { sel[k] = { t0: t, d: CUR.sel[j] }; t += CUR.sel[j]; });
+        let tt = CUR.tipo0; const tipo = LB.map((L, k) => { const n = [...L.txt].length, di = [Math.min(0.05, 0.42 / n), Math.min(0.035, 0.28 / n), Math.min(0.03, 0.3 / n)][k];
+          const p = { t0: tt, di, n }; tt += n * di + 0.07; return p; });
+        const fim = tt, volta0 = fim + CUR.pisca, volta1 = volta0 + CUR.volta;
+        return { LA, LB, sel, tipo, fim, volta0, volta1 };
+      }
+      function traco(x, y, tam, cor) { ctx.font = `800 ${tam}px "Bricolage Grotesque"`; ctx.fillStyle = cor; ctx.fillText('_', x, y); }
+      IDEIAS.cursor = (u) => {
+        const P = planoCursor(), fora = u >= CUR.sai && u < P.volta1;
+        cenas(u, { semTraco: fora }); ondaComum(u); rolarNumero(u); temposComuns(u);
+        ctx.font = `700 ${ASS.tam}px "Bricolage Grotesque"`;
+        const sx = COL.x + COL.w - ctx.measureText('_underscore').width, casa = { x: sx, y: ASS.y, tam: ASS.tam };
+        const fimDe = (L) => { const g = glifos(L); return g.x0 + g.larg + L.tam * 0.06; };
+        let cur = null; // onde o cursor está: x, y, tamanho
+        if (u < 0) {
+          // o texto velho, com a parte selecionada invertida (bloco de papel, letra escura)
+          P.LA.forEach((L, k) => {
+            texto(L);
+            const s = P.sel[k], f = cl((u - s.t0) / s.d); if (f <= 0) return;
+            const g = glifos(L), xe = g.x0 + g.larg, xs = xe - (xe - g.x0) * (f * f * (3 - 2 * f)), b = banda(L);
+            ctx.save(); ctx.fillStyle = PAPEL; ctx.fillRect(xs - 4, b.y0 - 2, xe - xs + 8, b.y1 - b.y0 + 4);
+            ctx.beginPath(); ctx.rect(xs - 4, b.y0 - 2, xe - xs + 8, b.y1 - b.y0 + 4); ctx.clip();
+            texto({ ...L, cor: A.cor.tinta }); ctx.restore();
+          });
+          const art = P.LA[2], destino = { x: fimDe(art), y: art.y, tam: art.tam };
+          if (u < P.sel[2].t0) { const e = emInOut((u - CUR.sai) / CUR.viagem); cur = { x: casa.x + (destino.x - casa.x) * e, y: casa.y + (destino.y - casa.y) * e - Math.sin(e * Math.PI) * 60, tam: casa.tam + (destino.tam - casa.tam) * e }; }
+          else {
+            // o cursor anda na borda esquerda da seleção, linha por linha
+            let k = 2; for (const j of [2, 1, 0]) if (u >= P.sel[j].t0) k = j;
+            const L = P.LA[k], s = P.sel[k], f = cl((u - s.t0) / s.d), g = glifos(L), xe = g.x0 + g.larg, xs = xe - (xe - g.x0) * (f * f * (3 - 2 * f));
+            cur = { x: xs - L.tam * 0.55, y: L.y, tam: L.tam };
+            if (f >= 1 && k === 0) cur.x = g.x0 - L.tam * 0.55;
+          }
+        } else {
+          // no corte a seleção some; o cursor digita o texto novo
+          P.LB.forEach((L, k) => { const p = P.tipo[k]; if (u < p.t0) return; texto(L, 0, 0, Math.min(p.n, Math.floor((u - p.t0) / p.di) + 1)); });
+          if (u < P.fim) {
+            let k = 0; P.tipo.forEach((p, j) => { if (u >= p.t0) k = j; });
+            const L = P.LB[k], p = P.tipo[k], n = Math.min(p.n, Math.max(0, Math.floor((u - p.t0) / p.di) + 1)), g = glifos(L);
+            const x = n ? g.gl[n - 1].x + g.gl[n - 1].w + L.tam * 0.06 : g.x0;
+            cur = { x, y: L.y, tam: L.tam };
+          } else if (u < P.volta0) {
+            const L = P.LB[2]; if (Math.floor((u - P.fim) / 0.22) % 2 === 0) cur = { x: fimDe(L), y: L.y, tam: L.tam };
+          } else if (u < P.volta1) {
+            const L = P.LB[2], de = { x: fimDe(L), y: L.y, tam: L.tam }, e = emInOut((u - P.volta0) / CUR.volta);
+            cur = { x: de.x + (casa.x - de.x) * e, y: de.y + (casa.y - de.y) * e - Math.sin(e * Math.PI) * 50, tam: de.tam + (casa.tam - de.tam) * e };
+          }
+        }
+        if (cur && fora) traco(cur.x, cur.y, cur.tam, (u < 0 ? A : B).cor.det);
+      };
+
+      // 3 · volta pra capa: o texto entra e sai por trás da borda de baixo da capa
+      IDEIAS.capa = (u) => {
+        cenas(u); ondaComum(u); rolarNumero(u); temposComuns(u, 0.75);
+        const borda = MANGA.y + MANGA.l, D = 262;
+        ctx.save(); ctx.beginPath(); ctx.rect(0, borda, W, H - borda); ctx.clip();
+        if (u < 0) linhas(A).forEach((L, k) => texto(L, 0, -D * emInOut((u + 1.25 - k * 0.05) / 0.95)));
+        // descendo, a linha de baixo sai na frente (senão a de trás alcança a da frente)
+        else linhas(B).forEach((L, k) => texto(L, 0, -D * (1 - volta((u - 0.16 - (2 - k) * 0.04) / 0.72))));
+        ctx.restore();
+      };
+
+      // 4 · cartela: o título novo entra gigante no meio da tela e encolhe até o lugar
+      IDEIAS.cartela = (u) => {
+        cenas(u); ondaComum(u); rolarNumero(u); temposComuns(u, 1.05);
+        if (u < 0) { linhas(A).forEach((L, k) => { const e = emInOut((u + 0.6 - (2 - k) * 0.06) / 0.4); ctx.save(); ctx.globalAlpha = 1 - e; texto(L, 0, 16 * e); ctx.restore(); }); return; }
+        const LB = linhas(B), T = LB[0];
+        ctx.font = T.font; const larg = ctx.measureText(T.txt).width;
+        const grande = Math.min(230, (W - 2 * MARGEM) / larg * T.tam), k0 = grande / T.tam;
+        const voo = emInOut((u - 0.5) / 0.5), entra = easeOut(u / 0.12);
+        const k = k0 + (1 - k0) * voo;
+        const xc = (W - larg * k0) / 2, yc = MANGA.y + MANGA.l / 2 + grande * 0.36;
+        const x = xc + (T.x - xc) * voo, y = yc + (T.y - yc) * voo;
+        // véu escuro só enquanto a cartela está grande, para ela ler sobre a capa
+        ctx.save(); ctx.globalAlpha = 0.45 * entra * (1 - voo); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
+        ctx.save(); ctx.globalAlpha = entra; ctx.translate(x, y); ctx.scale(k * (1 + 0.05 * (1 - entra)), k * (1 + 0.05 * (1 - entra)));
+        ctx.font = T.font; ctx.fillStyle = T.cor; ctx.fillText(T.txt, 0, 0); ctx.restore();
+        LB.slice(1).forEach((L, j) => { const e = easeOut((u - 0.95 - j * 0.08) / 0.45); if (e <= 0) return; ctx.save(); ctx.globalAlpha = e; texto(L, 0, 22 * (1 - e)); ctx.restore(); });
+      };
+
+      /* =========================================================
+         A LINHA DO SOM (embaixo do vídeo)
+         ========================================================= */
+      const linha = document.getElementById('linha'), lg = linha.getContext('2d');
+      const LX0 = 24, LX1 = 816, xDe = (u) => LX0 + ((u - T0) / (T1 - T0)) * (LX1 - LX0), uDe = (x) => T0 + ((x - LX0) / (LX1 - LX0)) * (T1 - T0);
+      function desenharLinha(u) {
+        const LW = linha.width, LH = linha.height, base = 128, alto = 72;
+        lg.clearRect(0, 0, LW, LH);
+        lg.font = '500 20px "JetBrains Mono"'; lg.fillStyle = '#7a7a7a'; lg.textAlign = 'left'; lg.fillText('FIM DA MÚSICA 2', LX0, 22); lg.textAlign = 'right'; lg.fillText('COMEÇO DA 3', LX1, 22); lg.textAlign = 'left';
+        const curva = (g, de, ate, cor) => { lg.beginPath(); lg.moveTo(xDe(de), base); for (let v = de; v <= ate + 1e-6; v += 0.02) lg.lineTo(xDe(v), base - g(v) * alto); lg.lineTo(xDe(ate), base); lg.closePath(); lg.fillStyle = cor; lg.fill(); };
+        curva(gVelha, T0, 0, 'rgba(244,241,234,.16)'); curva(gNova, 0, T1, 'rgba(233,226,212,.34)');
+        lg.strokeStyle = '#e9e2d4'; lg.setLineDash([5, 5]); lg.beginPath(); lg.moveTo(xDe(0), 34); lg.lineTo(xDe(0), base + 6); lg.stroke(); lg.setLineDash([]);
+        lg.font = '500 20px "JetBrains Mono"'; lg.fillStyle = '#bdb7ab';
+        lg.textAlign = 'center'; lg.fillText('corte', xDe(0), 162);
+        lg.fillText('fade-out 1,6 s', xDe(-1.1), 162); lg.fillText('fade-in', xDe(0.75), 162); lg.textAlign = 'left';
+        lg.strokeStyle = '#e0a060'; lg.lineWidth = 3; lg.beginPath(); lg.moveTo(xDe(u), 32); lg.lineTo(xDe(u), base + 4); lg.stroke(); lg.lineWidth = 1;
+        lg.fillStyle = '#e0a060'; lg.font = '700 20px "JetBrains Mono"'; lg.textAlign = u > 2 ? 'right' : 'left';
+        lg.fillText((u >= 0 ? '+' : '−') + Math.abs(u).toFixed(2) + ' s', xDe(u) + (u > 2 ? -8 : 8), 52); lg.textAlign = 'left';
+      }
+
+      /* =========================================================
+         LAÇO E CONTROLES
+         ========================================================= */
+      let ideia = 'cursor', tau = T0, rodando = true, vel = 1, ultimo = 0, espera = 0;
+      const botoes = [...document.querySelectorAll('[data-ideia]')];
+      function escolher(nome) {
+        ideia = nome; tau = T0; espera = 0;
+        botoes.forEach((b) => { b.classList.toggle('ativo', b.dataset.ideia === nome && b.tagName === 'BUTTON'); b.classList.toggle('ativa', b.dataset.ideia === nome && b.tagName !== 'BUTTON'); });
+      }
+      // tocar numa descrição (embaixo, no celular) escolhe a ideia e sobe até o vídeo
+      botoes.forEach((b) => b.addEventListener('click', () => { escolher(b.dataset.ideia); if (b.tagName !== 'BUTTON' && innerWidth < 900) document.querySelector('.palco').scrollIntoView({ behavior: 'smooth' }); }));
+      const btTocar = document.getElementById('tocar'), btLento = document.getElementById('lento');
+      btTocar.addEventListener('click', () => { rodando = !rodando; btTocar.textContent = rodando ? 'pausar' : 'tocar'; });
+      btLento.addEventListener('click', () => { vel = vel === 1 ? 0.25 : 1; btLento.classList.toggle('ativo', vel !== 1); });
+      // arrastar na linha do som mostra quadro a quadro
+      const arrastar = (ev) => { const r = linha.getBoundingClientRect(), x = ((ev.clientX - r.left) / r.width) * linha.width; tau = Math.max(T0, Math.min(T1, uDe(x))); espera = 0; rodando = false; btTocar.textContent = 'tocar'; };
+      linha.addEventListener('pointerdown', (ev) => { linha.setPointerCapture(ev.pointerId); arrastar(ev); });
+      linha.addEventListener('pointermove', (ev) => { if (ev.buttons) arrastar(ev); });
+
+      function desenhar(u) { ctx.save(); ctx.clearRect(0, 0, W, H); ctx.textBaseline = 'alphabetic'; IDEIAS[ideia](u); ctx.restore(); desenharLinha(u); }
+      function quadro(agora) {
+        const dt = ultimo ? Math.min(0.1, (agora - ultimo) / 1000) : 0; ultimo = agora;
+        if (rodando) {
+          if (espera > 0) { espera -= dt; if (espera <= 0) tau = T0; }
+          else { tau += dt * vel; if (tau >= T1) { tau = T1; espera = PAUSA; } }
+        }
+        desenhar(tau); requestAnimationFrame(quadro);
+      }
+      // para testes e quadros parados: estudo.mostrar('cursor', -0.3)
+      window.estudo = { mostrar: (nome, u) => { escolher(nome); rodando = false; tau = u; desenhar(u); }, desenhar };
+
+      let comecou = false;
+      const iniciar = () => { if (comecou) return; comecou = true; montarMusicas(); escolher(ideia); requestAnimationFrame(quadro); };
+      Promise.all(['800 66px "Bricolage Grotesque"', '700 24px "Bricolage Grotesque"', 'italic 400 36px "Source Serif 4"', '500 23px "JetBrains Mono"', '700 46px "JetBrains Mono"', '400 118px Anton']
+        .map((f) => document.fonts.load(f))).then(iniciar, iniciar);
+      setTimeout(iniciar, 3000);
+    })();
+  </script>
+</body>
+</html>
