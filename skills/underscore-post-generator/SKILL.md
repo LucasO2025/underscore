@@ -22,7 +22,7 @@ underscore é um perfil de análise de músicas, operado pelo Lucas como hobby. 
 
 Duas linhas: **principal** (padrão) e **indie** (indicação de artista independente, campos extras, só quando o Lucas sinalizar).
 
-O output é exclusivamente o JSON que o Lucas cola no gerador HTML local.
+O output é exclusivamente o JSON. O Lucas cola a resposta numa issue do repositório do underscore e uma automação monta os slides: busca a capa, baixa a foto do slide 4, tira as cores e calcula a waveform. O gerador também aceita o JSON colado direto.
 
 **A métrica é se o Lucas posta, e se ele gosta do que postou.** Publicar às vezes é obrigação de calendário, não aprovação. Nível baixo na auditoria, avisos desligados ou um leitor cego preferindo o post novo a um antigo não são evidência de que o post está bom.
 
@@ -174,6 +174,7 @@ Máximo **duas devoluções por música**. Na terceira, entregue como está e di
     "closing": "string"
   },
   "reel": { "hook": "string" },
+  "imagens": { "capa": null, "curiosidade": "string ou null" },
   "caption": "string"
 }
 ```
@@ -184,6 +185,22 @@ Máximo **duas devoluções por música**. Na terceira, entregue como está e di
 - `\n\n` em `interpretationA`, `interpretationB` **e na `caption`**, que separa teaser, bloco de fontes e hashtags.
 - Não existe `waveform`.
 - Campos que **não existem mais**: `id`, `albumCoverHint`, `youtube_url`, `pinnedComment`.
+
+### Imagens (`imagens`)
+
+O maestro monta este bloco depois do `5-post.json`, sem tocar em texto. Ele diz à automação de onde vêm as imagens.
+
+```json
+"imagens": { "capa": null, "curiosidade": "https://commons.wikimedia.org/wiki/File:Nome_do_arquivo.jpg" }
+```
+
+- **`capa`: `null` em quase todo post.** A automação busca no iTunes e no Deezer pelo artista, pela música e pelo álbum do JSON, e prefere a capa do álbum à do single. Ponha a URL de uma imagem só quando a busca vai errar: cover (a capa é a da versão gravada), faixa que só saiu em single quando `album` diz outro disco, relançamento com capa diferente da que o post quer.
+- **`curiosidade`: a foto do slide 4.** Procure no Wikimedia Commons (commons.wikimedia.org) uma foto que mostre o que `curiosity.image` descreve. Use o endereço da página do arquivo (`…/wiki/File:…`): a automação baixa a imagem e tira o crédito sozinha.
+  - Só entra arquivo que você abriu e viu que serve: a pessoa certa, a época certa, sem marca d'água.
+  - Retrato genérico do artista não serve quando a descrição pede o estúdio, o show ou o objeto.
+  - Sem foto que sirva: `null`. Nunca invente nem complete uma URL.
+  - Fora do Commons, só entra URL que o Lucas mandou.
+- Sem nada a dizer sobre imagens, o bloco vai assim mesmo, com os dois `null`.
 
 **Extras da linha indie**, e só nela: `"linha": "indie"`, `indicacao_num`, `slides.artistQuote`, `slides.artistQuoteLabel`. Em posts indie, **omita `contextBlurb` e `reel`**.
 
@@ -217,10 +234,12 @@ A etapa 6 devolve correções obrigatórias e opcionais. Aplique as obrigatória
 
 - Um header por música: `## Nome da Música — Artista (Ano)`
 - O JSON em bloco de código `json`
+- Depois de todos, uma linha por post sobre a foto do slide 4: o arquivo do Commons que entrou, ou **"foto do slide 4: não achei"**. Sem foto, o slide usa a capa; o Lucas pode escolher uma no gerador ou anexar na issue.
 - Depois de todos, o resumo da checagem
 - **Uma linha dizendo o que você aplicou sozinho**: consertos [CORTE] da auditoria, correções da checagem, diferenças achadas na conferência de montagem, e qualquer [CORTE] que você **deixou de aplicar** pelas travas da seção 8.2
 - O nível de cada post, como informação
 - Se alguma música fechou com aviso aceso ou com [REESCRITA] pendente, diga qual e por quê
+- Por último, sozinha, a linha: **Para montar: cole esta resposta em https://github.com/LucasO2025/underscore/issues/new?template=post.yml**
 
 Nunca inclua seção de raciocínio no output. Nunca inclua comentário `//` no JSON.
 

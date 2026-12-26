@@ -18,6 +18,10 @@ A `underscore-post-generator` é a maestra: ela coleta o que eu penso da música
 
 O fluxo para duas vezes para eu decidir: depois da triagem e depois do ângulo. As etapas 5 e 6 podem rodar juntas.
 
+## Da resposta aos slides
+
+A resposta da maestra termina com o link do formulário "Post pronto" do repositório. Colo a resposta lá e a automação (`scripts/preparar_post.py`, disparada pela issue) busca a capa, baixa a foto do slide 4, calcula a waveform pela prévia de 30 s e responde com o link do gerador já montado.
+
 ## Reviews de álbum
 
 A [underscore-notas](underscore-notas/SKILL.md) fica fora do pipeline. Ela me entrevista para dar nota a um álbum e entrega o JSON do cartão de notas do gerador.
