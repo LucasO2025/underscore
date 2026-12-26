@@ -24,7 +24,8 @@ desktop.ini
 underscore_video_cache/
 
 # Material editorial privado — mantido local, não vai pro repo público
+# (só o SKILL.md da raiz: as skills em skills/ são públicas desde 21/12/2026)
 PRD.md
 SPEC.md
-SKILL.md
+/SKILL.md
 CLAUDE.md
