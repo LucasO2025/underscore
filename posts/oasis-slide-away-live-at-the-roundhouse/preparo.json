@@ -1,0 +1,17 @@
+{
+  "tipo": "musica",
+  "titulo": "Slide Away (Live at the Roundhouse) — Oasis",
+  "issue": 3,
+  "quando": "2026-12-26T19:05:46Z",
+  "capa": null,
+  "foto": null,
+  "slides23": null,
+  "waveform": null,
+  "credito_foto": null,
+  "fontes": {},
+  "avisos": [
+    "capa: não achei. Carregue no gerador, em \"Capa do álbum\".",
+    "foto do slide 4: não veio. O slide usa a capa; para trocar, escolha a foto no gerador.",
+    "waveform: sem prévia da música. O gerador usa a de sempre."
+  ]
+}
