@@ -1,0 +1,14 @@
+name: Post pronto
+description: Cole a resposta do Claude e envie. A automação busca capa, foto e waveform e responde com o link do gerador já montado.
+title: "post"
+body:
+  - type: textarea
+    id: resposta
+    attributes:
+      label: Resposta do Claude
+      description: >-
+        Pode colar a resposta inteira, com títulos e resumo: só os blocos de JSON contam.
+        Um post só? Anexe aqui a foto do slide 4, se tiver (ou depois, num comentário).
+        Lote grande demais para caber? Cole o resto num comentário.
+    validations:
+      required: true

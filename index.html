@@ -1292,6 +1292,15 @@
       border: 1px solid var(--ui-border);
     }
 
+    /* abrir um post preparado (a automação do GitHub) */
+    #posts-prontos {
+      width: 100%; background: var(--black); border: 1px solid var(--ui-border); color: var(--off-white);
+      padding: 12px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; cursor: pointer;
+    }
+    #posts-prontos:focus { outline: none; border-color: var(--accent); }
+    .hint-posts { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; letter-spacing: 0.06em; line-height: 1.6; color: var(--ui-muted); margin: 8px 0 0; }
+    .hint-posts a { color: var(--off-white); }
+
     .wave-controls .hint {
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.7rem;
@@ -2019,6 +2028,9 @@
           placeholder='{"id":"001","song":"...","artist":"...","year":2024,"album":"...","slides":{...},"caption":"..."}'></textarea>
         <label style="margin-top:10px;">ou carregar arquivo .json</label>
         <input type="file" id="json-file" accept=".json,application/json">
+          <label style="margin-top:10px;">ou abrir um post preparado</label>
+          <select id="posts-prontos"><option value="">posts que a automação preparou</option></select>
+          <p class="hint-posts">para preparar: cole a resposta do Claude numa <a href="https://github.com/LucasO2025/underscore/issues/new?template=post.yml" target="_blank" rel="noopener">issue nova</a>. a automação busca capa, foto e waveform e responde com o link.</p>
       </div>
 
       <div>
@@ -3963,17 +3975,21 @@
        EVENTOS
        ========================================================= */
 
+    function usarCapa(img, dataUrl) {
+      state.coverImage = img;
+      state.coverDataUrl = dataUrl;
+      state.coverColorida = ntFracaoColorida(img);
+      state.palette = []; renderPalette(); // paleta antiga não vale mais
+      autoMisregFromCover(); // cores da desregistragem (principal) puxam da nova capa
+    }
+
     els.coverFile.addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       clearMsgs();
       try {
         const { img, dataUrl } = await loadImageFromFile(file);
-        state.coverImage = img;
-        state.coverDataUrl = dataUrl;
-        state.coverColorida = ntFracaoColorida(img);
-        state.palette = []; renderPalette(); // paleta antiga não vale mais
-        autoMisregFromCover(); // cores da desregistragem (principal) puxam da nova capa
+        usarCapa(img, dataUrl);
         showMsg(`capa carregada: ${img.naturalWidth}×${img.naturalHeight}px`, 'info');
       } catch (err) {
         showMsg(err.message, 'error');
@@ -3986,11 +4002,7 @@
       clearMsgs();
       try {
         const { img, dataUrl } = await loadImageFromUrl(url);
-        state.coverImage = img;
-        state.coverDataUrl = dataUrl;
-        state.coverColorida = ntFracaoColorida(img);
-        state.palette = []; renderPalette();
-        autoMisregFromCover();
+        usarCapa(img, dataUrl);
         showMsg(`capa carregada: ${img.naturalWidth}×${img.naturalHeight}px`, 'info');
       } catch (err) {
         showMsg(err.message, 'error');
@@ -4078,6 +4090,8 @@
         const { img, dataUrl } = await loadImageFromFile(file);
         state.curioImage = img;
         state.curioDataUrl = dataUrl;
+        guardarFoto(img); // num post preparado, a foto fica lembrada para a próxima vez que ele abrir
+        if (state.data) els.generate.click();
         showMsg(`foto do slide 4 carregada: ${img.naturalWidth}×${img.naturalHeight}px`, 'info');
       } catch (err) {
         showMsg(err.message, 'error');
@@ -4942,6 +4956,114 @@
       state.notasModo = e.target.value;
       if (state.data && state.linha === 'notas') renderAll();
     });
+
+    /* =========================================================
+       POST PREPARADO (?post=<nome>)
+       A automação do GitHub (scripts/preparar_post.py, disparada por uma
+       issue com a resposta do Claude) já buscou a capa, a foto do slide 4 e
+       a waveform e guardou tudo em posts/<nome>/. Aqui o gerador carrega,
+       tira a cor da capa e gera os slides sozinho; o resto (cores, recorte,
+       foto) continua ajustável. Lê do raw do GitHub, que tem o arquivo logo
+       depois da automação (o site leva um minuto para atualizar); rodando
+       local, lê a pasta posts/ do lado.
+       ========================================================= */
+    const POSTS_RAW = 'https://raw.githubusercontent.com/LucasO2025/underscore/main/posts/';
+    const ehLocal = !/github\.io$/.test(location.hostname);
+    let postAtual = null; // o post preparado aberto: a foto escolhida no gerador fica lembrada para ele
+    async function arquivoDoPost(caminho, v) {
+      const bases = ehLocal ? ['posts/', POSTS_RAW] : [POSTS_RAW, 'posts/'];
+      let ultimo = null;
+      for (const base of bases) {
+        try {
+          const r = await fetch(base + caminho + '?v=' + encodeURIComponent(v), { cache: 'no-store' });
+          if (r.ok) return r;
+          ultimo = new Error('HTTP ' + r.status);
+        } catch (e) { ultimo = e; }
+      }
+      throw new Error(`${caminho}: ${ultimo ? ultimo.message : 'não achei'}`);
+    }
+    async function imagemDoPost(caminho, v) {
+      const blob = await (await arquivoDoPost(caminho, v)).blob();
+      const dataUrl = await new Promise((ok, erro) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => erro(new Error('leitura falhou')); fr.readAsDataURL(blob); });
+      const img = new Image();
+      await new Promise((ok, erro) => { img.onload = ok; img.onerror = () => erro(new Error(caminho + ': imagem inválida')); img.src = dataUrl; });
+      return { img, dataUrl };
+    }
+    // a foto do slide 4 escolhida no gerador, guardada por post (reduzida, para caber no armazenamento do navegador)
+    function guardarFoto(img) {
+      if (!postAtual) return;
+      try {
+        const lado = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * lado); c.height = Math.round(img.naturalHeight * lado);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        localStorage.setItem('underscore:foto:' + postAtual, c.toDataURL('image/jpeg', 0.86));
+      } catch (e) { /* sem espaço: a foto só não fica lembrada */ }
+    }
+    async function fotoGuardada(nome) {
+      const dataUrl = localStorage.getItem('underscore:foto:' + nome);
+      if (!dataUrl) return null;
+      const img = new Image();
+      await new Promise((ok, erro) => { img.onload = ok; img.onerror = erro; img.src = dataUrl; });
+      return { img, dataUrl };
+    }
+    async function abrirPostPreparado(nome) {
+      clearMsgs();
+      showMsg('abrindo o post preparado…', 'info', 0);
+      try {
+        const prep = await (await arquivoDoPost(nome + '/preparo.json', Date.now())).json();
+        const post = await (await arquivoDoPost(nome + '/post.json', prep.quando)).json();
+        const notas = prep.tipo === 'notas';
+        trocarAba(notas ? 'album' : 'musica');
+        postAtual = nome;
+        // a waveform da prévia vai no próprio JSON (curiosity.waveform), que o gerar já sabe usar
+        const cur = post.slides && post.slides.curiosity;
+        if (!notas && Array.isArray(prep.waveform) && cur && typeof cur === 'object') cur.waveform = prep.waveform;
+        els.jsonInput.value = JSON.stringify(post, null, 2);
+        const avisos = [...(prep.avisos || [])];
+        if (prep.capa) {
+          const { img, dataUrl } = await imagemDoPost(nome + '/' + prep.capa, prep.quando);
+          usarCapa(img, dataUrl);
+          if (!notas) { const paleta = extractPalette(img, 4); if (paleta.length) { state.palette = paleta; applyAccent(paleta[0].hex); } }
+        }
+        if (!notas) {
+          state.curioImage = null; state.curioDataUrl = null; state.slide23Image = null; state.slide23DataUrl = null; state.slide23GrayUrl = null;
+          let foto = prep.foto ? await imagemDoPost(nome + '/' + prep.foto, prep.quando) : await fotoGuardada(nome).catch(() => null);
+          if (foto) {
+            state.curioImage = foto.img; state.curioDataUrl = foto.dataUrl;
+            if (!prep.foto) { avisos.splice(0, avisos.length, ...avisos.filter((a) => !a.startsWith('foto do slide 4'))); avisos.push('foto do slide 4: a que você escolheu da última vez'); }
+          }
+          if (prep.slides23) {
+            const s23 = await imagemDoPost(nome + '/' + prep.slides23, prep.quando);
+            state.slide23Image = s23.img; state.slide23DataUrl = s23.dataUrl; state.slide23GrayUrl = indieGrayCover(s23.img);
+          }
+        }
+        clearMsgs();
+        if (!state.coverImage) { showMsg('post aberto, mas sem capa: carregue a capa e clique em gerar', 'error', 0); return; }
+        els.generate.click();
+        // os avisos da automação depois das mensagens do gerar (que limpam a área no começo)
+        setTimeout(() => {
+          avisos.forEach((a) => showMsg(a, 'error', 0));
+          if (prep.credito_foto) showMsg('crédito da foto (vai na legenda): ' + prep.credito_foto, 'info', 0);
+        }, 600);
+      } catch (e) {
+        clearMsgs();
+        showMsg(`não consegui abrir o post "${nome}": ${e.message}`, 'error', 0);
+      }
+    }
+    // a lista dos posts preparados, para abrir sem o link
+    const selPostsProntos = document.getElementById('posts-prontos');
+    arquivoDoPost('index.json', Date.now()).then((r) => r.json()).then((lista) => {
+      lista.slice(0, 60).forEach((p) => { const o = document.createElement('option'); o.value = p.nome; o.textContent = p.titulo; selPostsProntos.appendChild(o); });
+      const aberto = new URLSearchParams(location.search).get('post');
+      if (aberto) selPostsProntos.value = aberto;
+    }).catch(() => {});
+    selPostsProntos.addEventListener('change', () => {
+      const nome = selPostsProntos.value; if (!nome) return;
+      history.replaceState(null, '', '?post=' + encodeURIComponent(nome));
+      abrirPostPreparado(nome);
+    });
+    const postDoLink = new URLSearchParams(location.search).get('post');
+    if (postDoLink) document.fonts.ready.then(() => abrirPostPreparado(postDoLink));
 
     pingBackend();
   </script>

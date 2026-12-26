@@ -1,0 +1,64 @@
+# Prepara os posts que o Lucas cola numa issue: acha os JSONs, busca a capa,
+# a foto do slide 4 e a waveform, grava em posts/<nome>/ e responde na issue
+# com o link do gerador já montado (scripts/preparar_post.py).
+name: preparar post
+
+on:
+  issues:
+    types: [opened, edited]
+  # comentário na issue: o resto de um lote grande (o corpo da issue tem limite) ou a foto do slide 4
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      texto:
+        description: "resposta do Claude (com os JSONs)"
+        required: true
+
+permissions:
+  contents: write
+  issues: write
+
+# uma preparação por vez: duas ao mesmo tempo brigariam no posts/index.json
+concurrency:
+  group: preparar-post
+  cancel-in-progress: false
+
+jobs:
+  preparar:
+    # o repositório é público: qualquer pessoa abre issue, mas só o dono dispara
+    # (comentário em pull request não conta)
+    if: github.actor == github.repository_owner && !github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+
+      - name: preparar
+        # o texto da issue é lido do arquivo do evento, nunca colado no comando
+        run: python3 scripts/preparar_post.py --evento "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/comentario.md"
+
+      - name: guardar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add posts
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -q -m "posts: preparados pela automação"
+          for i in 1 2 3 4; do git push -q && break; git pull -q --rebase; sleep $((2**i)); done
+
+      - name: responder
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.issue.number }}
+        run: |
+          if [ ! -s "$RUNNER_TEMP/comentario.md" ]; then exit 0; fi
+          gh issue comment "$NUMERO" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/comentario.md"
+          gh issue close "$NUMERO" --repo "$GITHUB_REPOSITORY" || true
+
+      - name: resumo
+        if: github.event_name == 'workflow_dispatch'
+        run: cat "$RUNNER_TEMP/comentario.md" >> "$GITHUB_STEP_SUMMARY"
