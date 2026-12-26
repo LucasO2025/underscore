@@ -262,6 +262,19 @@ def picos(wav_path, n=WAVEFORM_N):
     return [round(p / mx, 3) for p in saida]
 
 
+def realcar(w):
+    """Num trecho de 30 s de música masterizada o volume quase não varia: todas as
+    barras ficavam acima de 40% e o slide virava um bloco. Espalha do percentil 5
+    ao máximo (com uma curva leve), como a waveform do no repeat."""
+    if not w:
+        return w
+    s = sorted(w)
+    lo, hi = s[int(len(s) * 0.05)], s[-1]
+    if hi - lo < 1e-6:
+        return w
+    return [round(0.12 + 0.88 * max(0.0, min(1.0, (x - lo) / (hi - lo))) ** 1.3, 3) for x in w]
+
+
 def waveform_da_previa(url):
     if not shutil.which("ffmpeg"):
         raise RuntimeError("ffmpeg não está instalado")
@@ -271,7 +284,7 @@ def waveform_da_previa(url):
         src.write_bytes(dados)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-ac", "1", "-ar", "8000", "-f", "wav", str(wav)],
                        check=True, timeout=120)
-        return picos(wav)
+        return realcar(picos(wav))
 
 
 # ----------------------------------------------------------------------------
