@@ -2801,11 +2801,21 @@
       return `<div class="waveform">${bars}</div>`;
     }
 
+    /* Slide 4: a foto ocupa a largura (com o zoom) num slide de 1350 de altura. Foto mais
+       baixa que isso (deitada, como foto de show) fica colada no topo: centralizada, sobrava
+       uma faixa preta em cima. Mais alta, o recorte vertical escolhe o pedaço. */
+    function yFotoCurio(y = state.curioPhotoY, zoom = state.curioZoom) {
+      const img = state.curioImage || state.coverImage;
+      if (!img || !img.naturalWidth) return y;
+      const altura = (zoom / 100 * 1080) * img.naturalHeight / img.naturalWidth;
+      return altura <= 1350.5 ? 0 : y;
+    }
+
     function buildCuriositySlide(d, inkVars) {
       const c = d.slides.curiosity;
       const photo = state.curioDuotoneDataUrl || state.duotoneDataUrl;
       const photoStyle = photo
-        ? `background-image:url('${photo}');background-position:center ${state.curioPhotoY}%;background-size:${Math.round(state.curioZoom / 100 * 1080)}px auto;`
+        ? `background-image:url('${photo}');background-position:center ${yFotoCurio()}%;background-size:${Math.round(state.curioZoom / 100 * 1080)}px auto;`
         : '';
       const media = `<div class="curio-photo" style="${photoStyle}"></div>`;
 
@@ -4129,8 +4139,9 @@
       const valEl = t.parentElement.querySelector('.crop-val');
       if (valEl) valEl.textContent = v + '%';
       const sel = i === 0 ? '.slide-1 .cover-img' : '.slide-curio .curio-photo';
+      const y = i === 3 ? yFotoCurio(v) : v; // slide 4: foto mais baixa que o slide fica no topo
       document.querySelectorAll(sel).forEach(el => {
-        if (el.style.backgroundImage) el.style.backgroundPosition = `center ${v}%`;
+        if (el.style.backgroundImage) el.style.backgroundPosition = `center ${y}%`;
       });
     });
 
@@ -4151,7 +4162,9 @@
       // slide 1 tem 2 camadas (gradiente de dissolução + imagem); slide 4, só a imagem.
       const size = i === 0 ? `${px}px ${px}px, ${px}px auto` : `${px}px auto`;
       document.querySelectorAll(sel).forEach(el => {
-        if (el.style.backgroundImage) el.style.backgroundSize = size;
+        if (!el.style.backgroundImage) return;
+        el.style.backgroundSize = size;
+        if (i === 3) el.style.backgroundPosition = `center ${yFotoCurio(state.curioPhotoY, v)}%`;
       });
     });
 
