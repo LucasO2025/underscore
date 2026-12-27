@@ -1,0 +1,64 @@
+{
+  "linha": "notas",
+  "artist": "Tame Impala",
+  "album": "Lonerism",
+  "year": 2012,
+  "tracks": [
+    {
+      "title": "Be Above It",
+      "score": 8.5
+    },
+    {
+      "title": "Endors Toi",
+      "score": 8.5
+    },
+    {
+      "title": "Apocalypse Dreams",
+      "score": 9
+    },
+    {
+      "title": "Mind Mischief",
+      "score": 9
+    },
+    {
+      "title": "Music to Walk Home By",
+      "score": 8.5
+    },
+    {
+      "title": "Why Won't They Talk to Me?",
+      "score": 9
+    },
+    {
+      "title": "Feels Like We Only Go Backwards",
+      "score": 10
+    },
+    {
+      "title": "Keep on Lying",
+      "score": 8
+    },
+    {
+      "title": "Elephant",
+      "score": 9
+    },
+    {
+      "title": "She Just Won't Believe Me",
+      "score": 6
+    },
+    {
+      "title": "Nothing That Has Happened So Far Has Been Anything We Could Control",
+      "score": 8
+    },
+    {
+      "title": "Sun's Coming Up",
+      "score": 7.5
+    }
+  ],
+  "conjunto": 0.5,
+  "verdict": {
+    "funciona": "'Feels Like We Only Go Backwards' começa pelo refrão e volta a ele o tempo todo, como quem jura seguir em frente e recai. No fim de cada volta o 'eu' vira 'nós', e num disco todo sobre ficar sozinho de repente cabe mais alguém.",
+    "tropeca": "'Elephant' deixa o disco lá em cima e 'She Just Won't Believe Me' entra em seguida repetindo a mesma queixa por menos de um minuto. A guitarra mal aparece e já acabou, e o disco chega sem embalo aos seis minutos da próxima.",
+    "best": "Feels Like We Only Go Backwards",
+    "worst": "She Just Won't Believe Me",
+    "fecho": "Abre com ele se convencendo de que aguenta e fecha com ele na praia, ainda sozinho."
+  }
+}
