@@ -1,13 +1,19 @@
 [
   {
-    "nome": "kendrick-lamar-sing-about-me-i-m-dying-of-thirst",
-    "titulo": "Sing About Me, I'm Dying of Thirst — Kendrick Lamar",
+    "nome": "rosalia-mio-cristo-piange-diamanti",
+    "titulo": "Mio Cristo Piange Diamanti — Rosalía",
     "tipo": "musica",
-    "quando": "2026-12-27T23:34:45Z"
+    "quando": "2026-12-27T23:34:55Z"
   },
   {
     "nome": "tyler-the-creator-like-him",
     "titulo": "Like Him — Tyler, the Creator",
+    "tipo": "musica",
+    "quando": "2026-12-27T23:34:45Z"
+  },
+  {
+    "nome": "kendrick-lamar-sing-about-me-i-m-dying-of-thirst",
+    "titulo": "Sing About Me, I'm Dying of Thirst — Kendrick Lamar",
     "tipo": "musica",
     "quando": "2026-12-27T23:34:45Z"
   },
