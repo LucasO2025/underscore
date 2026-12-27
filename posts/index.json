@@ -1,5 +1,11 @@
 [
   {
+    "nome": "kate-bush-this-woman-s-work",
+    "titulo": "This Woman's Work — Kate Bush",
+    "tipo": "musica",
+    "quando": "2026-12-27T23:35:07Z"
+  },
+  {
     "nome": "sleep-token-the-night-does-not-belong-to-god",
     "titulo": "The Night Does Not Belong to God — Sleep Token",
     "tipo": "musica",
@@ -12,14 +18,14 @@
     "quando": "2026-12-27T23:34:55Z"
   },
   {
-    "nome": "tyler-the-creator-like-him",
-    "titulo": "Like Him — Tyler, the Creator",
+    "nome": "kendrick-lamar-sing-about-me-i-m-dying-of-thirst",
+    "titulo": "Sing About Me, I'm Dying of Thirst — Kendrick Lamar",
     "tipo": "musica",
     "quando": "2026-12-27T23:34:45Z"
   },
   {
-    "nome": "kendrick-lamar-sing-about-me-i-m-dying-of-thirst",
-    "titulo": "Sing About Me, I'm Dying of Thirst — Kendrick Lamar",
+    "nome": "tyler-the-creator-like-him",
+    "titulo": "Like Him — Tyler, the Creator",
     "tipo": "musica",
     "quando": "2026-12-27T23:34:45Z"
   },
