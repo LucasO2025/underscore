@@ -1,0 +1,64 @@
+{
+  "linha": "notas",
+  "artist": "Title Fight",
+  "album": "Shed",
+  "year": 2011,
+  "tracks": [
+    {
+      "title": "Coxton Yard",
+      "score": 7.5
+    },
+    {
+      "title": "Shed",
+      "score": 9
+    },
+    {
+      "title": "Flood of '72",
+      "score": 8
+    },
+    {
+      "title": "Society",
+      "score": 7
+    },
+    {
+      "title": "You Can't Say Kingston Doesn't Love You",
+      "score": 8
+    },
+    {
+      "title": "Crescent-Shaped Depression",
+      "score": 8.5
+    },
+    {
+      "title": "Safe in Your Skin",
+      "score": 9
+    },
+    {
+      "title": "Where Am I?",
+      "score": 9.5
+    },
+    {
+      "title": "Your Screen Door",
+      "score": 8
+    },
+    {
+      "title": "27",
+      "score": 9
+    },
+    {
+      "title": "Stab",
+      "score": 8
+    },
+    {
+      "title": "GMT (Greenwich Mean Time)",
+      "score": 8
+    }
+  ],
+  "conjunto": 0,
+  "verdict": {
+    "funciona": "'Safe in Your Skin' freia o disco com pouquíssimos versos, e por causa dessa pausa o riff de 'Where Am I?' entra com o dobro do peso. Quem canta ali está longe de Kingston, a cidade da banda, e a guitarra já soa como saudade.",
+    "tropeca": "'Society' dura um minuto e vinte e três e acaba antes de mostrar algo só dela. O começo todo sofre um pouco disso, porque são faixas curtas e gritadas que se confundem, e das cinco primeiras só 'Shed' fica inteira na cabeça.",
+    "best": "Where Am I?",
+    "worst": "Society",
+    "fecho": "Um disco que quer muito sair de Kingston e, quando sai, sente falta de casa."
+  }
+}
