@@ -1,5 +1,11 @@
 [
   {
+    "nome": "molchat-doma-sudno",
+    "titulo": "Судно (Sudno) — Molchat Doma",
+    "tipo": "musica",
+    "quando": "2026-12-27T23:34:16Z"
+  },
+  {
     "nome": "candy-claws-ceres-calypso-in-the-deep-time-notas",
     "titulo": "Ceres & Calypso in the Deep Time — Candy Claws (cartão de notas)",
     "tipo": "notas",
@@ -52,12 +58,6 @@
     "titulo": "$0 — Cameron Winter",
     "tipo": "musica",
     "quando": "2026-12-27T23:08:45Z"
-  },
-  {
-    "nome": "molchat-doma-sudno",
-    "titulo": "Судно (Sudno) — Molchat Doma",
-    "tipo": "musica",
-    "quando": "2026-12-27T23:04:14Z"
   },
   {
     "nome": "depeche-mode-enjoy-the-silence",
