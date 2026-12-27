@@ -12,6 +12,7 @@ gerador abre com ?post=<nome> e monta os slides sozinho.
 Uso:
     python3 scripts/preparar_post.py --evento <evento.json> <comentario.md>
     python3 scripts/preparar_post.py --texto <arquivo.txt> <comentario.md>
+    python3 scripts/preparar_post.py --indice    (refaz posts/index.json das pastas)
 
 Só usa a biblioteca padrão e o ffmpeg (para a waveform; sem ffmpeg o post
 sai sem ela e o gerador usa a de sempre).
@@ -120,19 +121,45 @@ def slug(*partes):
 
 
 def norm(s):
-    """Para comparar nomes: sem acento, sem parênteses, sem 'single', 'deluxe' etc."""
-    s = ascii_minusculo(s)
+    """Para comparar nomes: sem acento, sem parênteses, sem 'single', 'deluxe' etc.
+    Mantém letras de qualquer alfabeto (japonês, cirílico...)."""
+    s = "".join(c for c in unicodedata.normalize("NFKD", s or "") if not unicodedata.combining(c)).lower()
     s = re.sub(r"\(.*?\)|\[.*?\]", " ", s)
     s = re.sub(r"\s-\s(single|ep)$", " ", s)
     s = re.sub(r"\b(single|ep|deluxe|remaster(ed)?|edition|version|expanded|anniversary)\b", " ", s)
     s = s.replace("&", " and ")
-    s = re.sub(r"[^a-z0-9]+", " ", s)
+    s = re.sub(r"[\W_]+", " ", s)
     return " ".join(s.split())
 
 
-def parecido(a, b):
-    a, b = norm(a), norm(b)
-    return bool(a and b) and (a == b or a in b or b in a)
+def nomes(s):
+    """As formas de um nome do JSON: o de fora e os de dentro dos parênteses.
+    "Chronostasis (クロノスタシス)" → ["Chronostasis", "クロノスタシス"]. A loja do
+    Brasil devolve o nome em japonês; a dos EUA, em inglês: vale qualquer um."""
+    s = s or ""
+    fora = " ".join(re.sub(r"\(.*?\)|\[.*?\]", " ", s).split())
+    dentro = [" ".join((a or b).split()) for a, b in re.findall(r"\((.*?)\)|\[(.*?)\]", s)]
+    saida = []
+    for v in [fora] + dentro:
+        if v and v not in saida:
+            saida.append(v)
+    return saida or [s]
+
+
+def parecido(da_loja, do_json):
+    a = norm(da_loja)
+    return bool(a) and any(a == b or a in b or b in a for b in (norm(v) for v in nomes(do_json)) if b)
+
+
+def termos(artista, outro):
+    """Os termos de busca: cada forma do artista com cada forma da música (ou do álbum)."""
+    saida = []
+    for a in nomes(artista):
+        for o in nomes(outro):
+            t = f"{a} {o}"
+            if t not in saida:
+                saida.append(t)
+    return saida
 
 
 # ----------------------------------------------------------------------------
@@ -162,53 +189,63 @@ def buscar_faixa(artista, faixa, album):
     coletânea, procura o álbum à parte; se nem assim, usa a capa de onde a
     faixa saiu e avisa."""
     achado = {"capa": None, "previa": None, "fonte": None, "aviso": None}
-    reserva = None
-    for pais, res in itunes(f"{artista} {faixa}", "song"):
-        boas = [r for r in res if parecido(r.get("artistName"), artista) and parecido(r.get("trackName"), faixa)]
-        if not boas:
-            continue
-        do_album = [r for r in boas if album and parecido(r.get("collectionName"), album)]
-        r = (do_album or boas)[0]
-        achado["previa"] = r.get("previewUrl")
-        par = (arte_grande(r.get("artworkUrl100", "")), f"iTunes ({r.get('artistName')} — {r.get('collectionName')})")
-        if do_album or not album:
-            achado["capa"], achado["fonte"] = par
-        else:
-            reserva = par
-        break
-    if not achado["previa"] or not (achado["capa"] or reserva):
-        try:
-            q = urllib.parse.urlencode({"q": f'artist:"{artista}" track:"{faixa}"', "limit": 15})
-            res = json_de("https://api.deezer.com/search?" + q).get("data", [])
-        except Exception:
-            res = []
-        boas = [r for r in res if parecido(r.get("artist", {}).get("name"), artista) and parecido(r.get("title"), faixa)]
-        if boas:
-            do_album = [r for r in boas if album and parecido(r.get("album", {}).get("title"), album)]
+    reserva = None  # (capa, fonte, nome do disco)
+    for termo in termos(artista, faixa):
+        for pais, res in itunes(termo, "song"):
+            boas = [r for r in res if parecido(r.get("artistName"), artista) and parecido(r.get("trackName"), faixa)]
+            if not boas:
+                continue
+            do_album = [r for r in boas if album and parecido(r.get("collectionName"), album)]
             r = (do_album or boas)[0]
-            achado["previa"] = achado["previa"] or r.get("preview")
-            par = (r["album"].get("cover_xl"), f"Deezer ({r['artist'].get('name')} — {r['album'].get('title')})")
-            if not achado["capa"] and (do_album or not album):
-                achado["capa"], achado["fonte"] = par
-            elif not achado["capa"] and not reserva:
+            achado["previa"] = r.get("previewUrl")
+            par = (arte_grande(r.get("artworkUrl100", "")), f"iTunes ({r.get('artistName')} — {r.get('collectionName')})", r.get("collectionName"))
+            if do_album or not album:
+                achado["capa"], achado["fonte"] = par[:2]
+            elif not reserva:
                 reserva = par
+            if achado["capa"]:
+                break
+        if achado["capa"]:
+            break
+    if not achado["previa"] or not (achado["capa"] or reserva):
+        for a in nomes(artista):
+            for f in nomes(faixa):
+                try:
+                    q = urllib.parse.urlencode({"q": f'artist:"{a}" track:"{f}"', "limit": 15})
+                    res = json_de("https://api.deezer.com/search?" + q).get("data", [])
+                except Exception:
+                    res = []
+                boas = [r for r in res if parecido(r.get("artist", {}).get("name"), artista) and parecido(r.get("title"), faixa)]
+                if not boas:
+                    continue
+                do_album = [r for r in boas if album and parecido(r.get("album", {}).get("title"), album)]
+                r = (do_album or boas)[0]
+                achado["previa"] = achado["previa"] or r.get("preview")
+                par = (r["album"].get("cover_xl"), f"Deezer ({r['artist'].get('name')} — {r['album'].get('title')})", r["album"].get("title"))
+                if not achado["capa"] and (do_album or not album):
+                    achado["capa"], achado["fonte"] = par[:2]
+                elif not achado["capa"] and not reserva:
+                    reserva = par
+                break
     if album and not achado["capa"]:
         a = buscar_album(artista, album)
         if a:
             achado["capa"], achado["fonte"] = a["capa"], a["fonte"]
     if not achado["capa"] and reserva:
-        achado["capa"], achado["fonte"] = reserva
-        achado["aviso"] = "capa: é a de onde a faixa saiu (single ou coletânea), não a do álbum do JSON. Confira."
+        achado["capa"], achado["fonte"] = reserva[:2]
+        achado["aviso"] = (f"capa: o nome do álbum do JSON (“{album}”) não bateu com o da loja; usei a do disco "
+                           f"de onde a faixa saiu (“{reserva[2]}”). Confira.")
     return achado
 
 
 def buscar_album(artista, album):
     """Capa de um álbum (iTunes, depois Deezer)."""
-    for pais, res in itunes(f"{artista} {album}", "album"):
-        boas = [r for r in res if parecido(r.get("artistName"), artista) and parecido(r.get("collectionName"), album)]
-        if boas:
-            r = boas[0]
-            return {"capa": arte_grande(r.get("artworkUrl100", "")), "fonte": f"iTunes ({r.get('artistName')} — {r.get('collectionName')})"}
+    for termo in termos(artista, album):
+        for pais, res in itunes(termo, "album"):
+            boas = [r for r in res if parecido(r.get("artistName"), artista) and parecido(r.get("collectionName"), album)]
+            if boas:
+                r = boas[0]
+                return {"capa": arte_grande(r.get("artworkUrl100", "")), "fonte": f"iTunes ({r.get('artistName')} — {r.get('collectionName')})"}
     try:
         q = urllib.parse.urlencode({"q": f'artist:"{artista}" album:"{album}"', "limit": 15})
         res = json_de("https://api.deezer.com/search/album?" + q).get("data", [])
@@ -374,17 +411,19 @@ def preparar(post, anexo=None, issue=None):
     return nome, prep
 
 
-def atualizar_indice(feitos):
-    arq = POSTS / "index.json"
-    try:
-        lista = json.loads(arq.read_text(encoding="utf-8"))
-    except Exception:
-        lista = []
-    novos = {n for n, _ in feitos}
-    lista = [p for p in lista if p.get("nome") not in novos]
-    lista += [{"nome": n, "titulo": p["titulo"], "tipo": p["tipo"], "quando": p["quando"]} for n, p in feitos]
-    lista.sort(key=lambda p: p.get("quando", ""), reverse=True)
-    arq.write_text(json.dumps(lista[:300], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+def refazer_indice():
+    """posts/index.json sai das pastas (cada uma tem o seu preparo.json). Assim duas
+    execuções ao mesmo tempo não brigam pela lista: quem salva por último refaz tudo."""
+    lista = []
+    for prep in POSTS.glob("*/preparo.json"):
+        try:
+            p = json.loads(prep.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        lista.append({"nome": prep.parent.name, "titulo": p.get("titulo"), "tipo": p.get("tipo"), "quando": p.get("quando", "")})
+    lista.sort(key=lambda p: p["quando"], reverse=True)
+    POSTS.mkdir(exist_ok=True)
+    (POSTS / "index.json").write_text(json.dumps(lista[:300], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def comentario(feitos, sem_post, anexos_ignorados):
@@ -410,6 +449,9 @@ def comentario(feitos, sem_post, anexos_ignorados):
 
 
 def main(argv):
+    if len(argv) == 2 and argv[1] == "--indice":
+        refazer_indice()
+        return 0
     if len(argv) != 4 or argv[1] not in ("--evento", "--texto"):
         print(__doc__)
         return 2
@@ -446,7 +488,9 @@ def main(argv):
     anexo = anexos[0] if anexos and len(posts) == 1 else None
     feitos = [preparar(p, anexo, issue) for p in posts]
     if feitos:
-        atualizar_indice(feitos)
+        refazer_indice()
+    # as pastas que esta execução fez (o fluxo do GitHub as leva para o repositório)
+    Path(argv[3]).with_name("feitos.txt").write_text("".join(n + "\n" for n, _ in feitos), encoding="utf-8")
     Path(argv[3]).write_text(comentario(feitos, not posts, bool(anexos) and len(posts) > 1), encoding="utf-8")
     for nome, p in feitos:
         print(nome, "|", p["fontes"], "|", p["avisos"])

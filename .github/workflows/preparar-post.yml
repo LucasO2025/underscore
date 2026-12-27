@@ -13,16 +13,18 @@ on:
     inputs:
       texto:
         description: "resposta do Claude (com os JSONs)"
-        required: true
+        required: false
+      issue:
+        description: "ou o número de uma issue para processar de novo"
+        required: false
 
 permissions:
   contents: write
   issues: write
 
-# uma preparação por vez: duas ao mesmo tempo brigariam no posts/index.json
-concurrency:
-  group: preparar-post
-  cancel-in-progress: false
+# Sem fila: cada issue roda na hora, ao mesmo tempo que as outras. Uma fila de uma
+# por vez fazia o GitHub descartar as que esperavam quando chegava outra. Quem
+# salva depois junta o seu post ao que já estiver no repositório (passo "guardar").
 
 jobs:
   preparar:
@@ -32,28 +34,56 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: ffmpeg
         run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
 
+      - name: evento
+        # reprocessar uma issue pelo número: o texto vem da própria issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.inputs.issue }}
+        run: |
+          if [ -n "$ISSUE" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE" \
+              | python3 -c 'import json, sys; print(json.dumps({"issue": json.load(sys.stdin)}))' > "$RUNNER_TEMP/evento.json"
+          else
+            cp "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/evento.json"
+          fi
+
       - name: preparar
         # o texto da issue é lido do arquivo do evento, nunca colado no comando
-        run: python3 scripts/preparar_post.py --evento "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/comentario.md"
+        run: python3 scripts/preparar_post.py --evento "$RUNNER_TEMP/evento.json" "$RUNNER_TEMP/comentario.md"
 
       - name: guardar
+        # outra issue pode ter salvo enquanto esta rodava: parte sempre do repositório
+        # como está agora, põe as pastas desta execução e refaz a lista de posts
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add posts
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -q -m "posts: preparados pela automação"
-          for i in 1 2 3 4; do git push -q && break; git pull -q --rebase; sleep $((2**i)); done
+          if [ ! -s "$RUNNER_TEMP/feitos.txt" ]; then exit 0; fi
+          mkdir -p "$RUNNER_TEMP/novos"
+          while read -r nome; do cp -r "posts/$nome" "$RUNNER_TEMP/novos/"; done < "$RUNNER_TEMP/feitos.txt"
+          for i in 1 2 3 4 5 6 7 8; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            while read -r nome; do rm -rf "posts/$nome"; cp -r "$RUNNER_TEMP/novos/$nome" "posts/$nome"; done < "$RUNNER_TEMP/feitos.txt"
+            python3 scripts/preparar_post.py --indice
+            git add posts
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -q -m "posts: preparados pela automação"
+            if git push -q origin HEAD:main; then exit 0; fi
+            sleep $(( i * 3 + RANDOM % 5 ))
+          done
+          exit 1
 
       - name: responder
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' || github.event.inputs.issue != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          NUMERO: ${{ github.event.issue.number }}
+          NUMERO: ${{ github.event.issue.number || github.event.inputs.issue }}
         run: |
           if [ ! -s "$RUNNER_TEMP/comentario.md" ]; then exit 0; fi
           gh issue comment "$NUMERO" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/comentario.md"
