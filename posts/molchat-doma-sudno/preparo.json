@@ -1,0 +1,17 @@
+{
+  "tipo": "musica",
+  "titulo": "Судно (Sudno) — Molchat Doma",
+  "issue": 6,
+  "quando": "2026-12-27T23:04:14Z",
+  "capa": null,
+  "foto": null,
+  "slides23": null,
+  "waveform": null,
+  "credito_foto": null,
+  "fontes": {},
+  "avisos": [
+    "capa: não achei. Carregue no gerador, em \"Capa do álbum\".",
+    "foto do slide 4: não veio. O slide usa a capa; para trocar, escolha a foto no gerador.",
+    "waveform: sem prévia da música. O gerador usa a de sempre."
+  ]
+}

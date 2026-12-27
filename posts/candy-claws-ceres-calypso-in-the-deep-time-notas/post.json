@@ -1,0 +1,64 @@
+{
+  "linha": "notas",
+  "artist": "Candy Claws",
+  "album": "Ceres & Calypso in the Deep Time",
+  "year": 2013,
+  "tracks": [
+    {
+      "title": "Into the Deep Time (One Sun)",
+      "score": 9
+    },
+    {
+      "title": "White Seal (Shell & Spine)",
+      "score": 9
+    },
+    {
+      "title": "Fell in Love (At the Water)",
+      "score": 9
+    },
+    {
+      "title": "Pangaea Girls (Magic Feeling)",
+      "score": 9.5
+    },
+    {
+      "title": "New Forest (Five Heads of the Sun)",
+      "score": 8.5
+    },
+    {
+      "title": "Transitional Bird (Clever Girl)",
+      "score": 9
+    },
+    {
+      "title": "Charade (Fern Prairie)",
+      "score": 8
+    },
+    {
+      "title": "Fallen Tree Bridge (Brave Rainbow Rider)",
+      "score": 8.5
+    },
+    {
+      "title": "Birth of the Flower (Seagreen)",
+      "score": 8
+    },
+    {
+      "title": "Illusion (Fern Lake)",
+      "score": 8
+    },
+    {
+      "title": "Night Ela (Mystic Thing)",
+      "score": 7
+    },
+    {
+      "title": "Where I Found You (One Star)",
+      "score": 8.5
+    }
+  ],
+  "conjunto": 0,
+  "verdict": {
+    "funciona": "'Pangaea Girls' soa como festa na praia de quando a Terra era um continente só, e o refrão chega leve logo depois de toda a tensão de 'Fell in Love'. É barulho alto que abraça, e dá saudade de um lugar onde ninguém esteve.",
+    "tropeca": "'Night Ela' é a mais longa e a mais arrastada, e chega quando o ouvido já cansou de tanto som empilhado. As vozes também ficam tão soterradas que a história da menina e da foca no tempo dos dinossauros quase se perde.",
+    "best": "Pangaea Girls (Magic Feeling)",
+    "worst": "Night Ela (Mystic Thing)",
+    "fecho": "No fim volta a melodia do começo, como se milhões de anos coubessem numa tarde."
+  }
+}
