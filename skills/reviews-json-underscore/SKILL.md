@@ -89,6 +89,7 @@ Com o dossiê em mãos: alguma afirmação do texto está marcada lá como [não
 - `\n\n` só dentro de `interpretationA`, `interpretationB` e da `caption` (onde separa teaser, bloco de fontes e hashtags)
 - Grifo em `curiosity` só com aspas simples, sem asteriscos. Asterisco simples só é válido em `reel.hook` (palavra-eixo) e no `hook` indie (título da faixa)
 - Asterisco duplo (`**frase**`) só em `interpretationA` e `interpretationB`: no máximo dois por campo, todos com par fechado, nunca em volta de letra citada
+- **O fato do `hook` aparece em `interpretationA`, `interpretationB` ou `curiosity`.** Cite a frase em que ele está. Se só aparece na `caption`, ou em lugar nenhum, é correção obrigatória: o gancho promete uma história que os slides não contam
 - Aspas retas, não curvas
 - JSON parseia, sem comentário `//`
 

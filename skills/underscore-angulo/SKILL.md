@@ -125,8 +125,8 @@ Se o Lucas disse o que ama, é daqui que sai.>
 
 ## Fato do gancho
 <O fato mais surpreendente que você tem sobre esta música, com grau e fonte: alguém fazendo
-alguma coisa que aconteceu mesmo. Não pode entregar a afirmação do slide 02. Tem que aparecer
-ou ser explicado em algum slide ou na caption, então pode ser o mesmo da curiosidade.
+alguma coisa que aconteceu mesmo. Não pode entregar a afirmação do slide 02.
+Onde ele entra: slide 01, 02 ou 04, e a ligação com a leitura em uma linha. Caption não conta.
 Se nenhum fato servir, escreva "não há" e aponte a imagem mais concreta da letra.>
 
 ## Slide 01 — interpretação
@@ -183,7 +183,7 @@ Nada além. A escrita não abre o dossiê para procurar outros.>
 
 **Curiosidade:** é o slide que o leitor mais pula. Escolha para ela a melhor história do "Fica de fora", com gente, decisão ou acidente, e não o crédito técnico que sobrou. "O título saiu de um sample" é ficha; o leitor passa.
 
-**Fato do gancho:** o gancho decide se alguém lê o resto. Procure no dossiê inteiro, inclusive no que você mandou para a curiosidade e para a caption, porque o melhor fato costuma acabar escondido no slide 4. Prefira o que tem gente, decisão ou acidente e conversa com a leitura escolhida. Posição em parada, vendas e prêmio não servem.
+**Fato do gancho:** o gancho decide se alguém lê o resto. Procure no dossiê inteiro, inclusive no que você mandou para a curiosidade e para a caption, porque o melhor fato costuma acabar escondido no slide 4. Prefira o que tem gente, decisão ou acidente e conversa com a leitura escolhida. Posição em parada, vendas e prêmio não servem. **O fato tem que caber num slide:** escolha um que ajude a contar a leitura do 01 ou do 02, ou que seja a própria curiosidade. Um fato ótimo que só caberia na caption não serve de gancho, porque o leitor passa os slides esperando por ele e não encontra.
 
 **Ficha técnica não é conteúdo de slide.** Ano, número da faixa, gravadora, campanha de singles e recepção crítica não entram nos slides 01 e 02. Isso é `contextBlurb`.
 

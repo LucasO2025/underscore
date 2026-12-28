@@ -243,7 +243,11 @@ O que denuncia não é o comprimento das frases. **É a arquitetura delas ser se
 
 - **Tem nome.** O artista ou a música aparece no gancho. "Uma mulher", "ele" ou "esta música" sozinhos não dizem a ninguém que o post é sobre algo que a pessoa conhece.
 - **Entende-se sem ter ouvido a música.** Quem lê só essa frase, no meio do feed, sabe do que se trata.
-- **O post paga o que o gancho promete.** O fato aparece ou é explicado em algum slide ou na caption. Gancho com história que o post nunca conta é isca, e não vale.
+- **O fato do gancho aparece num slide.** Quem para no gancho passa os slides esperando por ele, e muita gente não abre a legenda. **Caption não conta.** O briefing diz em qual slide ele entra:
+  - **No 01 ou no 02**, uma frase basta, e ela liga o fato à leitura: "No clipe é um rei, dono de tudo, atrás de um lugar quieto para sentar." Não é parágrafo de bastidor nem abertura de slide com ficha técnica.
+  - **No 04**, quando o fato é a própria curiosidade. Aí o `curiosity.gancho` conta outra parte da história, sem repetir a frase da abertura.
+  - Se o fato é fala de alguém ("já disse que"), o gancho e a frase do slide contam como **uma** atribuição, a mesma.
+  - **Se não couber em nenhum slide sem forçar, o fato está errado para este post.** Devolva ao ângulo e peça outro. Gancho com história que os slides não contam é isca, e não vale.
 - **O fato conversa com a leitura.** "O American Football já tinha decidido acabar quando gravou..." funciona porque a música é sobre fim.
 - **Fato com grau [provável] leva hedge** ("conta que", "já disse que"). [não confirmado] não entra.
 - **Morte, doença, vício e violência** só entram quando são o assunto da música, ditos de forma simples, sem suspense.
@@ -337,7 +341,7 @@ Conte os caracteres de A e de B e escreva os números. Depois leia os quatro tex
 12. **O que o Lucas ama está no post?** Se o insumo disse, está?
 13. **Sobrou tela?** Slide 01 abaixo de 450 ou slide 02 abaixo de 650: tem mais um passo da mesma ideia para dar? Se tem, dê. Se não tem, deixe.
 14. **A curiosidade conta uma história?** Alguém leria o slide 4 até o fim, ou passaria?
-15. **O gancho para o dedo?** Leia só ele. Tem nome, tem um fato e dá para entender sem conhecer a música? O post conta essa história em algum lugar?
+15. **O gancho para o dedo?** Leia só ele. Tem nome, tem um fato e dá para entender sem conhecer a música? **Aponte o slide e a frase em que o fato aparece.** Se só está na caption, não passou.
 
 Depois confira: nenhuma ficha técnica nos slides, no máximo uma atribuição e por extenso, nenhuma citação de terceiro concluindo o slide, no máximo um dois-pontos, travessão zero, "não é X, é Y" zero, anúncio de revelação zero, nenhum fato fora dos "Fatos autorizados", nenhuma biografia fora do insumo, nada do "Fica de fora" nos slides 01 e 02 (os itens marcados "curiosidade" ou "caption" vão só para esses campos).
 
