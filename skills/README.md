@@ -20,7 +20,7 @@ O fluxo para duas vezes para eu decidir: depois da triagem e depois do ângulo. 
 
 ## Da resposta aos slides
 
-A resposta da maestra termina com o link do formulário "Post pronto" do repositório. Colo a resposta lá e a automação (`scripts/preparar_post.py`, disparada pela issue) busca a capa, baixa a foto do slide 4, calcula a waveform pela prévia de 30 s e responde com o link do gerador já montado.
+No fim, a maestra cria uma issue por post no repositório, pela API do GitHub. A issue dispara a automação (`scripts/preparar_post.py`), que busca a capa, baixa a foto do slide 4, calcula a waveform pela prévia de 30 s e responde com o link do gerador já montado. Se a conversa não tiver acesso ao GitHub, a resposta termina com o link do formulário "Post pronto", e eu colo a resposta lá.
 
 ## Reviews de álbum
 
