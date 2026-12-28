@@ -67,7 +67,7 @@ O post tem quatro posições de texto: `hook`, slide 01, slide 02 e `closing`. C
 
 **A divisão de trabalho:**
 
-- **`hook`** aponta para onde o post vai, **sem dizer o que ele conclui**.
+- **`hook`** para o dedo com um fato concreto e aponta para onde o post vai, **sem dizer o que ele conclui**.
 - **Slide 01** despacha o consenso em até duas frases e, se o briefing pedir, faz uma afirmação própria menor. **Nunca percorre a letra em ordem** ("primeiro... depois... no meio... na última estrofe").
 - **Slide 02** faz a afirmação principal e a desenvolve. É o único lugar onde ela aparece inteira.
 - **`closing`** acrescenta, não recapitula.
@@ -237,7 +237,24 @@ O que denuncia não é o comprimento das frases. **É a arquitetura delas ser se
 ## 13. Os campos
 
 ### hook
-1 frase, 8 a 18 palavras. **Aponta sem concluir.** Nunca repete o `closing`, nunca anuncia o que o post vai fazer, e **nunca entrega a afirmação do slide 02**.
+1 frase, 8 a 18 palavras. **Abre com um fato concreto e aponta sem concluir.** Nunca repete o `closing`, nunca anuncia o que o post vai fazer, e **nunca entrega a afirmação do slide 02**.
+
+**O fato vem do campo "Fato do gancho" do briefing.** É alguém fazendo alguma coisa que aconteceu mesmo: quem escreveu, em que situação, o que a banda decidiu, o que foi parar no clipe. Nos posts de abril a julho de 2026, ganchos com fato tiveram mediana de 7,7 mil views, contra 3,5 mil dos que descreviam a letra ou anunciavam uma ideia.
+
+- **Tem nome.** O artista ou a música aparece no gancho. "Uma mulher", "ele" ou "esta música" sozinhos não dizem a ninguém que o post é sobre algo que a pessoa conhece.
+- **Entende-se sem ter ouvido a música.** Quem lê só essa frase, no meio do feed, sabe do que se trata.
+- **O post paga o que o gancho promete.** O fato aparece ou é explicado em algum slide ou na caption. Gancho com história que o post nunca conta é isca, e não vale.
+- **O fato conversa com a leitura.** "O American Football já tinha decidido acabar quando gravou..." funciona porque a música é sobre fim.
+- **Fato com grau [provável] leva hedge** ("conta que", "já disse que"). [não confirmado] não entra.
+- **Morte, doença, vício e violência** só entram quando são o assunto da música, ditos de forma simples, sem suspense.
+- **Sem fato que sirva**, o gancho traz a imagem mais concreta da letra, com o nome da música ou do artista. Nunca invente fato para cumprir a regra.
+
+| Vago (não use) | Concreto |
+|---|---|
+| Na sala de espera do hospital, um marido faz a conta do que ficou devendo à mulher. | Kate Bush escreveu esta música vendo a cena de um parto que se complica. |
+| Quem canta essa música conta que assistiu a alguém mudar, e eu desconfio desse relato. | Chino Moreno já disse que esta música parte de uma coisa errada que ele mesmo fez. |
+
+Os exemplos calibram, não são molde. **Não comece dois posts seguidos com a mesma construção** ("Fulano escreveu..."): varie entre quem fez, o que aconteceu, quando e com o quê.
 
 ### interpretationA (slide 01)
 **Alvo de 450 a 650 caracteres, teto de 700** (é o que cabe na caixa de texto do gerador). Abaixo de 450, pergunte o que falta aprofundar (seção 4); não preencha com descrição. Quebra de parágrafo pela seção 5.
@@ -292,9 +309,9 @@ fontes:
 #hashtag #hashtag
 ```
 
-300 a 800 caracteres, 2 a 5 URLs. **O teaser não repete o post.** Dois modos, alternando: **extensão** (fato que sobrou, 2 em 3 posts; os itens marcados "caption" no "Fica de fora" do briefing são o material) e **pergunta aberta** específica (1 em 3). As URLs vêm do briefing; se faltarem, registre no topo do arquivo.
+300 a 800 caracteres, 2 a 5 URLs. **O teaser não repete o post.** A primeira frase traz o nome da música e o do artista, porque é por eles que as pessoas buscam. Dois modos, alternando: **extensão** (fato que sobrou, 2 em 3 posts; os itens marcados "caption" no "Fica de fora" do briefing são o material) e **pergunta aberta** específica (1 em 3). As URLs vêm do briefing; se faltarem, registre no topo do arquivo.
 
-**Máximo de 5 hashtags**, sempre com nome do artista, subgênero e `#analisedemusica`.
+**Máximo de 5 hashtags**, sempre com nome do artista, nome da música, subgênero e `#significadodemusica`. É "significado" que as pessoas digitam na busca depois do nome da música. Não use `#analisedemusica`.
 
 ## 15. Linha indie
 
@@ -320,6 +337,7 @@ Conte os caracteres de A e de B e escreva os números. Depois leia os quatro tex
 12. **O que o Lucas ama está no post?** Se o insumo disse, está?
 13. **Sobrou tela?** Slide 01 abaixo de 450 ou slide 02 abaixo de 650: tem mais um passo da mesma ideia para dar? Se tem, dê. Se não tem, deixe.
 14. **A curiosidade conta uma história?** Alguém leria o slide 4 até o fim, ou passaria?
+15. **O gancho para o dedo?** Leia só ele. Tem nome, tem um fato e dá para entender sem conhecer a música? O post conta essa história em algum lugar?
 
 Depois confira: nenhuma ficha técnica nos slides, no máximo uma atribuição e por extenso, nenhuma citação de terceiro concluindo o slide, no máximo um dois-pontos, travessão zero, "não é X, é Y" zero, anúncio de revelação zero, nenhum fato fora dos "Fatos autorizados", nenhuma biografia fora do insumo, nada do "Fica de fora" nos slides 01 e 02 (os itens marcados "curiosidade" ou "caption" vão só para esses campos).
 
