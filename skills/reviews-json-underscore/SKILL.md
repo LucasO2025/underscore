@@ -94,9 +94,9 @@ Com o dossiê em mãos: alguma afirmação do texto está marcada lá como [não
 
 ### 3.9 Tamanhos
 
-**Tetos (passar deles é correção obrigatória, porque o texto estoura a caixa do gerador):** `interpretationA` 700 caracteres, `interpretationB` 800, `hook` 18 palavras, `closing` 22, `curiosity.gancho` 14, `curiosity.caption` 110 palavras, `reel.hook` 8, `contextBlurb` 110 caracteres, `caption` 800 com no máximo 5 hashtags.
+**Tetos (passar deles é correção obrigatória, porque o texto estoura a caixa do gerador):** `interpretationA` 700 caracteres, `interpretationB` 800, `hook` 18 palavras, `closing` 22, `curiosity.gancho` 65 caracteres, `curiosity.caption` 440 caracteres, `reel.hook` 8, `contextBlurb` 110 caracteres, `caption` 800 com no máximo 5 hashtags.
 
-**Alvos (ficar abaixo é só observação, nunca correção obrigatória):** `interpretationA` 450–650, `interpretationB` 650–800, `curiosity.caption` 70–100 palavras, `hook` a partir de 8 palavras, `closing` a partir de 10, `contextBlurb` a partir de 60 caracteres, `caption` a partir de 300. **Não existe diferença mínima entre os slides.** Nunca peça para acrescentar texto só para bater número: quem decide se há o que aprofundar é a escrita.
+**Alvos (ficar abaixo é só observação, nunca correção obrigatória):** `interpretationA` 450–650, `interpretationB` 650–800, `curiosity.caption` 360–420 caracteres, `hook` a partir de 8 palavras, `closing` a partir de 10, `contextBlurb` a partir de 60 caracteres, `caption` a partir de 300. **Não existe diferença mínima entre os slides.** Nunca peça para acrescentar texto só para bater número: quem decide se há o que aprofundar é a escrita.
 
 **Como contar:** conte com código, nunca de cabeça. Os `**` dos destaques **não contam** em `interpretationA` e `interpretationB`, porque o gerador os transforma em estilo e eles não ocupam espaço na tela. Cada `\n\n` conta 2.
 

@@ -252,8 +252,10 @@ Abre diferente do slide 01. Segue a cadeia do briefing (seção 3). A quebra cai
 ### curiosity
 O slide de curiosidade é o que o leitor mais pula. Ele só se segura se contar uma **história**, não um crédito. "O título saiu de um sample de tal grupo" é ficha técnica; o leitor passa. A curiosidade boa é a coisa que você contaria para um amigo começando com "sabia que...": um bastidor com gente, decisão, acidente ou consequência.
 
-- `gancho`: o fato mais surpreendente, **payoff primeiro**, até 14 palavras. Tem que dar motivo para ler o resto.
-- `caption`: **alvo de 70 a 100 palavras, teto de 110.** Conta a história com começo, virada e o detalhe concreto que a faz ficar. Ocupe a tela; a curiosidade curta deixa o slide vazio.
+- `gancho`: o fato mais surpreendente, **payoff primeiro**, **teto de 65 caracteres**. Tem que dar motivo para ler o resto. É o que cabe em duas linhas no gerador; na terceira linha, a legenda perde espaço e encosta no rodapé.
+- `caption`: **alvo de 360 a 420 caracteres, teto de 440.** Conta a história com começo, virada e o detalhe concreto que a faz ficar. Ocupe a tela; a curiosidade curta deixa o slide vazio.
+  - O teto é o que cabe acima do rodapé do gerador com o gancho em duas linhas. Medido em 22 posts: a partir de uns 490 caracteres, a legenda encosta no rodapé ou passa dele.
+  - **Conte caracteres, não palavras.** O teto antigo era de 110 palavras, e palavra em português varia tanto de tamanho que 110 delas iam de 550 a mais de 750 caracteres.
 - `image`: descrição em PT-BR, **nunca URL**.
 
 Não repita nada dos slides 01 e 02. Pode conversar com o post (ecoar o tema por outro caminho), desde que não reafirme a tese. **Grifo:** títulos e nomes próprios entre aspas simples.
