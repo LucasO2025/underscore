@@ -77,6 +77,7 @@ Um subagente por etapa, por música, do tipo `general-purpose`. No prompt, passe
 | 4 | `underscore-escrita` | **só** `0-insumo.md` e `2-briefing.md` | `3-textos.md` |
 | 5 | `underscore-auditoria` | **só** `3-textos.md` | `4-auditoria.md` |
 | 6 | `reviews-json-underscore` | `5-post.json`, `1-dossie.md` | `6-checagem.md` |
+| 7 | `underscore-serie` | **só** `5-post.json` e os posts anteriores do repositório | `7-serie.md` |
 
 **A etapa 4 não recebe o dossiê nem as leituras.** Com o mapa inteiro da música na mão, o escritor comprime em vez de selecionar. Se a escrita disser que falta alguma coisa no briefing, o conserto é rodar a etapa 3 de novo, não passar o dossiê para ela.
 
@@ -84,7 +85,10 @@ A etapa 5 é cega por construção: nunca passe outro arquivo para ela, nem menc
 
 Entre a 5 e a 6, o maestro monta o JSON (seção 9) e grava em `5-post.json`.
 
-**As etapas 5 e 6 podem rodar em paralelo**, com um `5-post.json` provisório montado direto do `3-textos.md`. Assim os achados das duas chegam juntos e viram uma devolução só para a escrita (seção 11), em vez de duas. Depois da devolução, remonte o JSON e confira de novo (seção 10).
+**As etapas 5, 6 e 7 podem rodar em paralelo**, com um `5-post.json` provisório montado direto do `3-textos.md`. Assim os achados das três chegam juntos e viram uma devolução só para a escrita (seção 11), em vez de três.
+
+A etapa 7 compara o post com os 10 anteriores. O que ela devolve entra na mesma `3-devolucao.md`, e ela só devolve uma vez: se ainda acusar depois, o post segue e você registra na entrega. Num lote, rode a 7 na ordem dos posts e passe os que já ficaram prontos.
+ Depois da devolução, remonte o JSON e confira de novo (seção 10).
 
 ## 6. Gate de aprovação
 
@@ -175,7 +179,8 @@ Máximo **duas devoluções por música**. Na terceira, entregue como está e di
   },
   "reel": { "hook": "string" },
   "imagens": { "capa": null, "curiosidade": "string ou null" },
-  "caption": "string"
+  "caption": "string",
+  "forma": "string"
 }
 ```
 
@@ -183,6 +188,8 @@ Máximo **duas devoluções por música**. Na terceira, entregue como está e di
 - `contextBlurb`: 60 a 110 caracteres. **É o único lugar onde ficha técnica mora.**
 - `image`: descrição em PT-BR, nunca URL.
 - `\n\n` em `interpretationA`, `interpretationB` **e na `caption`**, que separa teaser, bloco de fontes e hashtags.
+- `forma`: o nome da forma, copiado do briefing (`revelação`, `confirmação com custo`, `discordância`, `obsessão lateral`, `leitura que não fecha` ou `mudança de ouvido`). Não aparece no post: serve para o próximo não repetir.
+- `serie`: só quando o Lucas pedir uma sequência do mesmo artista ou tema. Texto curto com o nome dela.
 - Não existe `waveform`.
 - Campos que **não existem mais**: `id`, `albumCoverHint`, `youtube_url`, `pinnedComment`.
 
@@ -238,6 +245,7 @@ A etapa 6 devolve correções obrigatórias e opcionais. Aplique as obrigatória
 - Depois de todos, o resumo da checagem
 - **Uma linha dizendo o que você aplicou sozinho**: consertos [CORTE] da auditoria, correções da checagem, diferenças achadas na conferência de montagem, e qualquer [CORTE] que você **deixou de aplicar** pelas travas da seção 8.2
 - O nível de cada post, como informação
+- O resultado da série de cada post, e o que ficou repetido se ele seguiu assim mesmo
 - Se alguma música fechou com aviso aceso ou com [REESCRITA] pendente, diga qual e por quê
 - Por último, uma linha por post com o link da issue criada (seção 12.1).
 

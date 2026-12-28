@@ -15,8 +15,9 @@ A `underscore-post-generator` é a maestra: ela coleta o que eu penso da música
 | 4 | [underscore-escrita](underscore-escrita/SKILL.md) | Escreve os slides lendo só o briefing do ângulo e o que eu disse |
 | 5 | [underscore-auditoria](underscore-auditoria/SKILL.md) | Audita o texto às cegas, sem ver fonte nem briefing |
 | 6 | [reviews-json-underscore](reviews-json-underscore/SKILL.md) | Checa fatos, datas, citações de letra e atribuições antes de publicar |
+| 7 | [underscore-serie](underscore-serie/SKILL.md) | Compara o post com os 10 anteriores e barra repetição (a contagem é do `scripts/serie.py`) |
 
-O fluxo para duas vezes para eu decidir: depois da triagem e depois do ângulo. As etapas 5 e 6 podem rodar juntas.
+No modo manual, o fluxo para duas vezes para eu decidir: depois da triagem e depois do ângulo. No automático, ele decide sozinho. As etapas 5, 6 e 7 podem rodar juntas.
 
 ## Da resposta aos slides
 
