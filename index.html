@@ -2345,7 +2345,8 @@
     }
 
     function rgbToHex(r, g, b) {
-      const f = n => n.toString(16).padStart(2, '0');
+      // a paleta arredonda os canais e pode chegar a 256, que viraria um hex de 7 dígitos
+      const f = n => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
       return '#' + f(r) + f(g) + f(b);
     }
 
@@ -2485,13 +2486,42 @@
         .join('');
     }
 
+    /* Contraste WCAG entre duas cores hex (1 a 21). */
+    function contraste(a, b) {
+      const lum = hex => {
+        const c = hexToRgb(hex);
+        const f = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+      };
+      const x = lum(a), y = lum(b);
+      return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    }
+
+    /* Cor de citação e destaque legível: capa escura dá acento escuro, e a frase
+       principal do slide sumia no fundo tingido. Mantém o matiz e a saturação e
+       só clareia até passar do mínimo. Acento que já é legível não muda. */
+    const CONTRASTE_MIN = 5.5;
+    function quoteLegivel(accent, fundo) {
+      if (contraste(accent, fundo) >= CONTRASTE_MIN) return accent;
+      const { h, s, l } = hexToHsl(accent);
+      for (let n = Math.ceil(l); n <= 92; n++) {
+        const c = hslToHex(h, s, n);
+        if (contraste(c, fundo) >= CONTRASTE_MIN) return c;
+      }
+      return '#F4F1EA';
+    }
+
     /* Vars CSS injetadas em todo slide (style inline): cor de acento,
        versão OKLCh normalizada e (opcionalmente) override da cor das
        citações específico daquele slide. */
     function slideStyleVars(idx) {
       const accent = `--accent:${state.accent};`;
       const accentOklch = state.accentOklch ? ` --us-accent:${state.accentOklch};` : '';
-      const quote = state.quoteColors[idx] ? ` --quote-color:${state.quoteColors[idx]};` : '';
+      // cor escolhida à mão manda; sem ela, a linha principal usa o acento legível
+      const auto = state.linha === 'principal'
+        ? quoteLegivel(state.accent, idx === 2 ? principalInkLight() : principalInkFromAccent()) : null;
+      const cor = state.quoteColors[idx] || auto;
+      const quote = cor ? ` --quote-color:${cor};` : '';
       return accent + accentOklch + quote;
     }
 

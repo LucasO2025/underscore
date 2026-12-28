@@ -123,6 +123,12 @@ Forma do post anterior: <qual, ou "não informado">
 <O ponto da faixa (verso, trecho, som) onde o leitor deveria querer ir ouvir.
 Se o Lucas disse o que ama, é daqui que sai.>
 
+## Fato do gancho
+<O fato mais surpreendente que você tem sobre esta música, com grau e fonte: alguém fazendo
+alguma coisa que aconteceu mesmo. Não pode entregar a afirmação do slide 02. Tem que aparecer
+ou ser explicado em algum slide ou na caption, então pode ser o mesmo da curiosidade.
+Se nenhum fato servir, escreva "não há" e aponte a imagem mais concreta da letra.>
+
 ## Slide 01 — interpretação
 Alvo: <n> caracteres (450 a 650; teto 700)
 Consenso, em até duas frases: <qual>
@@ -176,6 +182,8 @@ Nada além. A escrita não abre o dossiê para procurar outros.>
 **Tamanho:** os tetos vêm da caixa de texto do gerador. Slide 01 com alvo de 450 a 650 e teto de 700; slide 02 com alvo de 650 a 800 e teto de 800. **Não existe diferença obrigatória entre os slides.** O alvo não é piso: ele existe porque foco é uma ideia só, não pouco texto. Quando o slide tem espaço, a cadeia vai mais fundo no mesmo ponto; nunca abre assunto novo nem percorre a letra para encher.
 
 **Curiosidade:** é o slide que o leitor mais pula. Escolha para ela a melhor história do "Fica de fora", com gente, decisão ou acidente, e não o crédito técnico que sobrou. "O título saiu de um sample" é ficha; o leitor passa.
+
+**Fato do gancho:** o gancho decide se alguém lê o resto. Procure no dossiê inteiro, inclusive no que você mandou para a curiosidade e para a caption, porque o melhor fato costuma acabar escondido no slide 4. Prefira o que tem gente, decisão ou acidente e conversa com a leitura escolhida. Posição em parada, vendas e prêmio não servem.
 
 **Ficha técnica não é conteúdo de slide.** Ano, número da faixa, gravadora, campanha de singles e recepção crítica não entram nos slides 01 e 02. Isso é `contextBlurb`.
 
