@@ -82,15 +82,28 @@ O post tem quatro posições de texto: `hook`, slide 01, slide 02 e `closing`. C
 
 Curto não é raso. A reclamação que gerou estas regras foi de posts que falavam da música inteira e não diziam nada, e o conserto continua sendo um assunto só. O slide 02 continua precisando da cadeia: o fato ou o verso, o que ele implica, a consequência para quem ouve. O que muda é o que entra além dela.
 
-**Para caber, corte nesta ordem:**
+**Corte ideia, não palavra.** Para caber, tire frases inteiras, e nunca enxugue uma frase até ela virar telegrama. Texto comprimido, com cada frase trabalhando no limite e sem conectivo, é o que a auditoria aponta como texto de máquina: toda frase servindo ao argumento, nenhuma que respira, todos os blocos no mesmo passo. Texto de gente é curto porque diz menos coisas, não porque diz tudo apertado.
 
-1. relato que não prepara nenhuma explicação;
+**O que sai primeiro:**
+
+1. paráfrase da letra que não leva a explicação nenhuma;
 2. a segunda formulação da afirmação (fica a mais forte);
 3. a segunda prova, quando a primeira já sustenta a afirmação;
 4. contexto no slide 01 além do que o 02 precisa para fazer sentido;
 5. o passo da cadeia que repete o anterior com outras palavras.
 
-**Nunca corte** a afirmação, a frase que fica, o momento que o Lucas ama nem a frase com o fato do gancho que o briefing pôs no slide. Se o texto só cabe cortando uma dessas, o briefing pediu coisa demais: escreva isso no topo do arquivo.
+**Nunca corte:**
+
+- a afirmação, a frase que fica e o momento que o Lucas ama;
+- a frase com o fato do gancho que o briefing pôs no slide;
+- os conectivos ("por isso", "então", "porque"), que são as juntas da explicação;
+- o juízo de quem escreve sobre a música ("é o momento mais duro da faixa");
+- o exemplo do dia a dia que faz o leitor reconhecer a situação, quando existe;
+- a única citação de letra do slide. Se ela estava na prova que saiu, a prova que ficou precisa trazer o verso dela, e se o briefing não deu esse verso, mantenha a prova que tem a citação.
+
+**Pode ficar, e não é enchimento:** uma frase por slide que não serve ao argumento, como uma reação, um detalhe ou uma ressalva. É o rastro de alguém escrevendo, e a auditoria conta isso como marca humana. É permissão, não cota.
+
+Se o texto só cabe cortando alguma coisa da lista do "nunca corte", o briefing pediu coisa demais: escreva isso no topo do arquivo.
 
 Nunca abra um assunto do "Fica de fora", não percorra a letra e não reconte o que já foi dito. Se a cadeia fecha antes do alvo, o slide termina antes, e está certo.
 
@@ -376,7 +389,7 @@ Conte os caracteres de A e de B e escreva os números. Depois leia os quatro tex
 10. **Quebra de parágrafo.** Algum bloco passa de 330 caracteres sem `\n\n`?
 11. **Tem "o Lucas" em algum lugar?** O post é em primeira pessoa.
 12. **O que o Lucas ama está no post?** Se o insumo disse, está?
-13. **Passou do alvo?** Slide 01 acima de 500 ou slide 02 acima de 580: corte pela ordem da seção 4 antes de gravar. Abaixo do alvo, só confira se a cadeia está inteira.
+13. **Passou do alvo?** Slide 01 acima de 500 ou slide 02 acima de 580: corte pela ordem da seção 4 antes de gravar. Abaixo do alvo, só confira se a cadeia está inteira. **Depois de cortar, leia em voz alta:** se as frases ficaram secas, uma atrás da outra e sem conectivo, devolva as frases inteiras e tire uma ideia no lugar.
 14. **A curiosidade conta uma história?** Alguém leria o slide 4 até o fim, ou passaria?
 15. **O gancho para o dedo?** Leia só ele. Tem nome, tem um fato e dá para entender sem conhecer a música? **Aponte o slide e a frase em que o fato aparece.** Se só está na caption, não passou.
 
