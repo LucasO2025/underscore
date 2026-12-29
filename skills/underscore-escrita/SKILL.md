@@ -99,6 +99,7 @@ Curto não é raso. A reclamação que gerou estas regras foi de posts que falav
 - os conectivos ("por isso", "então", "porque"), que são as juntas da explicação;
 - o juízo de quem escreve sobre a música ("é o momento mais duro da faixa");
 - o exemplo do dia a dia que faz o leitor reconhecer a situação, quando existe;
+- a conclusão do slide. As últimas frases ficam com o tamanho que precisam para soar naturais, e o corte acontece antes delas. Num teste, o fim do slide 02 de 'Like Him' foi espremido numa frase só para caber e perdeu a naturalidade e a força;
 - a única citação de letra do slide. Se ela estava na prova que saiu, a prova que ficou precisa trazer o verso dela, e se o briefing não deu esse verso, mantenha a prova que tem a citação.
 
 **Pode ficar, e não é enchimento:** uma frase por slide que não serve ao argumento, como uma reação, um detalhe ou uma ressalva. É o rastro de alguém escrevendo, e a auditoria conta isso como marca humana. É permissão, não cota.
@@ -316,7 +317,7 @@ Consenso em até duas frases, situando quem fala. **Nunca percorre a letra em or
 ### interpretationB (slide 02)
 **Alvo de 480 a 580 caracteres, teto de 620.** Acima do alvo, corte pela ordem da seção 4. Abaixo de 480, confira se a cadeia está inteira; se está, deixe, e nunca preencha com descrição. Não existe diferença obrigatória de tamanho entre os slides.
 
-**Por que estes números.** O gerador aumenta a letra até o texto encher a caixa, com o mesmo tamanho nos slides 01 e 02, e o slide mais longo decide esse tamanho. Medido no gerador: até uns 480 caracteres no slide mais longo, a letra fica em 37 ou 38 px; até 620, em 34 ou 35; com 800, como era antes, volta para 31.
+**Por que estes números.** O gerador aumenta a letra até o texto encher a caixa, com o mesmo tamanho nos slides 01 e 02, e o slide mais longo decide esse tamanho. Medido no gerador: até uns 480 caracteres no slide mais longo, a letra fica em 37 ou 38 px; até 620, entre 33 e 35 (cada parágrafo a mais tira um pouco); com 800, como era antes, volta para 31.
 
 Abre diferente do slide 01. Segue a cadeia do briefing (seção 3). A quebra cai na virada.
 
