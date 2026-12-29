@@ -73,11 +73,29 @@ Um subagente por etapa, por música, do tipo `general-purpose`. No prompt, passe
 |---|---|---|---|
 | 1 | `underscore-pesquisa` | `0-insumo.md` | `1-dossie.md` |
 | 2 | `underscore-interpretacao` | `0-insumo.md`, `1-dossie.md` | `1.5-leituras.md` |
-| 3 | `underscore-angulo` | `1.5-leituras.md`, `1-dossie.md`, `0-insumo.md`, último post | `2-briefing.md` |
+| 3 | `underscore-angulo` | `1.5-leituras.md`, `1-dossie.md`, `0-insumo.md`, último post, histórico de forma e lente | `2-briefing.md` |
 | 4 | `underscore-escrita` | **só** `0-insumo.md` e `2-briefing.md` | `3-textos.md` |
 | 5 | `underscore-auditoria` | **só** `3-textos.md` | `4-auditoria.md` |
 | 6 | `reviews-json-underscore` | `5-post.json`, `1-dossie.md` | `6-checagem.md` |
 | 7 | `underscore-serie` | **só** `5-post.json` e os posts anteriores do repositório | `7-serie.md` |
+
+**Antes da etapa 3, busque o histórico de forma e lente** dos últimos posts publicados, para o ângulo não repetir o mesmo tipo de leitura sem saber. Com o repositório anexado (seção 12.1), rode:
+
+```
+R=repos/LucasO2025/underscore/contents
+H="Accept: application/vnd.github.raw"
+mkdir -p serie/posts
+gh api -H "$H" $R/scripts/serie.py > serie/serie.py
+gh api -H "$H" $R/posts/index.json > serie/posts/index.json
+python3 -c "
+import json
+for p in [x for x in json.load(open('serie/posts/index.json')) if x['tipo']=='musica'][:12]: print(p['nome'])" | while read -r n; do
+  mkdir -p "serie/posts/$n"; gh api -H "$H" "$R/posts/$n/post.json" > "serie/posts/$n/post.json"
+done
+python3 serie/serie.py --historico --pasta serie/posts --n 5
+```
+
+Passe a saída inteira no prompt da etapa 3. Num lote, acrescente no topo a forma e a lente dos posts do lote que já passaram pelo ângulo, que contam como os mais recentes. Sem acesso ao GitHub, siga e diga ao ângulo que o histórico não foi informado.
 
 **A etapa 4 não recebe o dossiê nem as leituras.** Com o mapa inteiro da música na mão, o escritor comprime em vez de selecionar. Se a escrita disser que falta alguma coisa no briefing, o conserto é rodar a etapa 3 de novo, não passar o dossiê para ela.
 
@@ -98,6 +116,7 @@ Quando a etapa 3 terminar, apresente ao Lucas, por música e em no máximo dez l
 
 - a leitura escolhida, em uma frase, e se ela é **virada real**;
 - a forma e por quê;
+- **a lente**, e se ela repete a do post anterior ou a de três dos últimos cinco;
 - **o momento da faixa que o post persegue**;
 - a afirmação do slide 02 e o que vai no slide 01;
 - **o que fica de fora**, em uma linha;
@@ -180,7 +199,8 @@ Máximo **duas devoluções por música**. Na terceira, entregue como está e di
   "reel": { "hook": "string" },
   "imagens": { "capa": null, "curiosidade": "string ou null" },
   "caption": "string",
-  "forma": "string"
+  "forma": "string",
+  "lente": "string"
 }
 ```
 
@@ -189,6 +209,8 @@ Máximo **duas devoluções por música**. Na terceira, entregue como está e di
 - `image`: descrição em PT-BR, nunca URL.
 - `\n\n` em `interpretationA`, `interpretationB` **e na `caption`**, que separa teaser, bloco de fontes e hashtags.
 - `forma`: o nome da forma, copiado do briefing (`revelação`, `confirmação com custo`, `discordância`, `obsessão lateral`, `leitura que não fecha` ou `mudança de ouvido`). Não aparece no post: serve para o próximo não repetir.
+- `lente`: a lente da leitura, copiada do briefing (`psicológica`, `relacional`, `biográfica`, `histórica`, `política e social`, `filosófica`, `musical`, `narrativa` ou `cultural`). Também não aparece no post: é o que a série conta.
+- **`forma` e `lente` são obrigatórios.** Até dezembro de 2026 nenhum post do repositório chegou com `forma`, e a conferência da série nunca teve o que comparar.
 - `serie`: só quando o Lucas pedir uma sequência do mesmo artista ou tema. Texto curto com o nome dela.
 - Não existe `waveform`.
 - Campos que **não existem mais**: `id`, `albumCoverHint`, `youtube_url`, `pinnedComment`.
@@ -222,6 +244,7 @@ Confira, um por um:
 - **`reel.hook` com os asteriscos da palavra-eixo.** Eles são marcação funcional para o gerador. Numa rodada real sumiram na montagem.
 - **Aspas simples preservadas** onde o texto tinha, porque são o grifo que o gerador renderiza.
 - **Nenhum `\n` a mais ou a menos** em nenhum campo.
+- **`forma` e `lente` presentes**, com os valores do briefing (seção 9).
 
 Se achar diferença, corrija no JSON a favor do `3-textos.md`, exceto quando a diferença for um conserto que você aplicou de propósito.
 

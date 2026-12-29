@@ -37,7 +37,9 @@ python3 serie/serie.py 5-post.json --pasta serie/posts --n 10
 
 Com outros posts do mesmo lote, passe-os antes, do mais novo ao mais antigo: `--anteriores ../outra-musica/5-post.json`.
 
-O que ele conta: construção e começo do gancho; gancho que repete o do slide 4; "só que"; virada sempre no segundo parágrafo; "pra mim" e "eu ouço"; jeito de apresentar a leitura comum; fecho que aponta para o fim da música ou diz que a letra não responde; slide 3 terminando em destaque; trechos iguais de seis palavras; forma; artista.
+O que ele conta: construção e começo do gancho; gancho que repete o do slide 4; "só que"; virada sempre no segundo parágrafo; "pra mim" e "eu ouço"; jeito de apresentar a leitura comum; fecho que aponta para o fim da música ou diz que a letra não responde; slide 3 terminando em destaque; trechos iguais de seis palavras; forma; lente; artista.
+
+**Lente repetida sai em "AVISOS", e não devolve.** O script avisa quando a lente do post (psicológica, relacional, biográfica, histórica, política e social, filosófica, musical, narrativa ou cultural) repete a do post anterior ou aparece em três dos últimos cinco. Quem evita isso é o ângulo, antes de escrever, com o histórico que a maestra passa. Aqui, no fim, trocar a lente seria refazer o post inteiro. Registre o aviso no relatório e na seção "Para a escolha da próxima música". Se o post não tiver `lente`, aponte como falta de montagem: a maestra copia do briefing.
 
 **Se o script não rodar** (sem acesso ao GitHub ou erro), registre o erro no relatório, faça só a seção 4 com os posts que tiver e não bloqueie o post.
 
@@ -80,5 +82,5 @@ Parecida com: <qual post, ou "nenhuma">
 <Um por linha: [CORTE] ou [REESCRITA], campo, trecho, o que muda. Dono: escrita ou ângulo.>
 
 ## Para a escolha da próxima música
-<Artista, tema ou forma que já cansou. Ou "nada".>
+<Artista, tema, forma ou lente que já cansou. Ou "nada".>
 ```

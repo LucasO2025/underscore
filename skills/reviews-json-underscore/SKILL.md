@@ -84,6 +84,7 @@ Com o dossiê em mãos: alguma afirmação do texto está marcada lá como [não
 ### 3.8 Mecânica do JSON (risco baixo)
 
 - `year` é número, não string
+- `forma` e `lente` presentes nos posts principais e indie, com um valor de cada lista (`forma`: revelação, confirmação com custo, discordância, obsessão lateral, leitura que não fecha, mudança de ouvido; `lente`: psicológica, relacional, biográfica, histórica, política e social, filosófica, musical, narrativa, cultural). Faltando, é correção obrigatória: a maestra copia do briefing
 - Nenhum campo removido presente: `id`, `albumCoverHint`, `youtube_url`, `pinnedComment`
 - Posts indie: `linha` presente, `contextBlurb` e `reel` ausentes
 - Posts principais: nenhum campo indie

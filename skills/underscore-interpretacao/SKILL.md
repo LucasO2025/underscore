@@ -131,6 +131,27 @@ Cada uma carrega:
 - **O que a derruba**: o que precisaria ser verdade para ela cair. Se você não consegue escrever isso, a leitura é vaga demais para ser errada, e portanto vaga demais para ser interessante
 - **Virada real**: sim ou não, pelos três testes da seção 5
 - **Confiança**: alta, média ou baixa
+- **Lente**: uma da tabela da seção 9.1
+
+### 9.1 A lente
+
+A lente diz **com o que a leitura explica** a música. Ela vai para o JSON do post, e a série usa para avisar quando o perfil repete o mesmo tipo de leitura post atrás de post. Não é cota nem meta.
+
+| Lente | A leitura explica pela... |
+|---|---|
+| psicológica | cabeça de quem fala: defesa, culpa, autoengano, desejo escondido |
+| relacional | o que uma pessoa faz com a outra: quem cuida, quem cobra, quem depende |
+| biográfica | vida de quem fez a música |
+| histórica | um acontecimento ou um momento da história |
+| política e social | poder, classe, gênero, raça, religião como instituição |
+| filosófica | uma ideia sobre tempo, morte, linguagem, identidade ou fé |
+| musical | o som, o arranjo ou a estrutura da faixa |
+| narrativa | a história que a letra conta e quem conta: ponto de vista, narrador em quem não dá para confiar, personagem |
+| cultural | a vida da música fora dela: filme, clipe, viralização, cover, o uso que o público faz |
+
+**A lente é o que faz a explicação, não o assunto.** Uma música sobre família explicada pelo jeito como o filho se defende é psicológica; explicada pelo que mãe e filho fazem um com o outro, é relacional. Na dúvida entre duas, fica a lente do campo "Explica".
+
+**Por que isso existe.** Dos 23 posts publicados até dezembro de 2026, 13 tiveram leitura psicológica ou relacional, e nenhum teve leitura musical, histórica ou cultural. Numa avaliação de fora, quem leu vários posts seguidos começou a prever a estrutura. Se as leituras que você achou caíram todas na mesma lente, rode os cortes da seção 4 que ainda não rodou (o som e a estrutura são os que mais ficam de fora) antes de fechar o arquivo. Se não aparecer leitura com âncora em outra lente, entregue as que tem: leitura forçada numa lente nova é pior que lente repetida.
 
 ## 10. Formato de saída
 
@@ -151,6 +172,7 @@ Muda a escuta assim: <uma ou duas linhas>
 O que a derruba: <...>
 Virada real: <sim / não, e por qual dos três testes>
 Confiança: <alta/média/baixa>
+Lente: <uma da seção 9.1>
 Depende de fato do dossiê? <qual linha e com que grau, ou "não">
 Chega no momento que o Lucas ama? <sim / não / não há insumo>
 

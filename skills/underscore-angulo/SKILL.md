@@ -19,6 +19,7 @@ Corolário que vale para as suas próprias regras: **toda exigência que você t
 2. `1-dossie.md` — os fatos, com grau
 3. `0-insumo.md` — o que o Lucas trouxe de si, **começando pelo que ele ama**
 4. Os slides 01 e 02 do post anterior, se tiverem sido fornecidos
+5. O histórico de forma e lente dos últimos posts, se a maestra passou
 
 Do post anterior você extrai duas coisas: **qual forma ele usou** e **qual registro de fecho**. Identifique pelo movimento, não pelo assunto.
 
@@ -31,6 +32,8 @@ Na ordem:
 1. **Existe leitura com virada real?** (o arquivo de leituras marca). Se existe e passa no piso, ela é a escolha.
 2. Se não existe, a leitura que mais explica.
 3. Empate: a que chega no momento que o Lucas ama.
+
+**A lente.** Cada leitura do arquivo traz a lente (psicológica, relacional, biográfica, histórica, política e social, filosófica, musical, narrativa ou cultural). Se a lente da sua escolha repete a do post anterior, ou aparece em três dos últimos cinco do histórico, olhe a próxima do ranking que tenha outra lente. Se ela tem âncora e explica quase o mesmo, troque. Se ela perde claramente, ou se a sua escolha é virada real, fique com a escolha e registre a repetição no briefing. **A lente nunca faz uma leitura que explica menos vencer uma que explica mais**; ela só decide entre leituras parecidas.
 
 **O que não é critério:**
 
@@ -113,6 +116,8 @@ Grave em `2-briefing.md`. É a ordem de serviço da escrita, e é **o único mat
 <Qual das candidatas, pelo nome.>
 Afirma: <uma frase sobre sentido>
 Virada real: <sim / não>
+Lente: <a da leitura, copiada do arquivo de leituras>
+Lentes dos últimos posts: <do histórico, ou "não informado">. Se repete, por que ficou: <uma linha, ou "não repete">
 Por que esta e não as outras: <duas linhas, pelo critério da seção 3>
 
 ## Forma escolhida
