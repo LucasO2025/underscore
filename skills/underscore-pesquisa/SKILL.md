@@ -98,6 +98,17 @@ Grave em `1-dossie.md`. Sem limite de tamanho.
 
 URL sempre, sem `https://`. Uma linha por afirmação. Não agrupe três fatos numa linha, porque o grau deixa de fazer sentido.
 
+**Traduza o sentido, não a palavra.** O dossiê é em português e as fontes quase nunca são, e o que você escreve aqui chega às etapas seguintes sem a fonte do lado. Num post publicado, a frase em inglês que dizia que a faixa foi gravada em três horas (*cut*) virou "a faixa foi cortada em três horas". Os falsos amigos mais comuns em fonte de música:
+
+- *cut* e *record* são gravar; *record* também é disco;
+- *release* é lançar;
+- *verse* é estrofe e *line* é verso: "the second verse" é a segunda estrofe, nunca "o segundo verso";
+- *deliver a vocal* é cantar;
+- *session musician* é músico de estúdio;
+- *eventually* é no fim, e *actually* é na verdade.
+
+Na dúvida, ponha o termo original entre parênteses, e quem vem depois decide.
+
 ## 7. Cruze com o insumo do Lucas
 
 Leia `0-insumo.md` antes de começar. Se ele escreveu que nunca entendeu alguma coisa, **procure especificamente por isso** e registre numa seção `Sobre a dúvida do Lucas`. Se não achou, registre que não achou: dúvida não respondida é material tão bom quanto resposta.

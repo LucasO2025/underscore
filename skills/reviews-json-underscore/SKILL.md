@@ -36,6 +36,7 @@ Priorize, nesta ordem, porque é onde a alucinação mora:
 3. **Número.** Tonalidade, bpm, posição em parada, vendas, duração, quantidade de takes.
 4. **Relação causal.** "Ele escreveu isso por causa daquilo." Confira se a fonte afirma a causa ou se alguém inferiu.
 5. **Quem fez o quê.** Produtor, instrumentista, engenheiro, compositor.
+6. **Tradução da fonte.** O português diz o que a fonte em inglês diz? Falso amigo muda o fato. *Cut in three hours* é gravada em três horas, não "cortada"; *the second verse* é a segunda estrofe, não "o segundo verso"; *released* é lançada, não "liberada". Aponte como correção, com o trecho da fonte.
 
 ### 3.2 Cronologia (risco alto, e barato de pegar)
 
@@ -95,9 +96,9 @@ Com o dossiê em mãos: alguma afirmação do texto está marcada lá como [não
 
 ### 3.9 Tamanhos
 
-**Tetos (passar deles é correção obrigatória, porque o texto estoura a caixa do gerador):** `interpretationA` 700 caracteres, `interpretationB` 800, `hook` 18 palavras, `closing` 22, `curiosity.gancho` 65 caracteres, `curiosity.caption` 440 caracteres, `reel.hook` 8, `contextBlurb` 110 caracteres, `caption` 800 com no máximo 5 hashtags.
+**Tetos (passar deles é correção obrigatória: nos slides 01 e 02, o texto fica longo demais e a letra encolhe no gerador; nos outros campos, estoura a caixa):** `interpretationA` 540 caracteres, `interpretationB` 620, `hook` 18 palavras, `closing` 22, `curiosity.gancho` 65 caracteres, `curiosity.caption` 440 caracteres, `reel.hook` 8, `contextBlurb` 110 caracteres, `caption` 800 com no máximo 5 hashtags.
 
-**Alvos (ficar abaixo é só observação, nunca correção obrigatória):** `interpretationA` 450–650, `interpretationB` 650–800, `curiosity.caption` 360–420 caracteres, `hook` a partir de 8 palavras, `closing` a partir de 10, `contextBlurb` a partir de 60 caracteres, `caption` a partir de 300. **Não existe diferença mínima entre os slides.** Nunca peça para acrescentar texto só para bater número: quem decide se há o que aprofundar é a escrita.
+**Alvos (ficar abaixo é só observação, nunca correção obrigatória):** `interpretationA` 390–500, `interpretationB` 480–580, `curiosity.caption` 360–420 caracteres, `hook` a partir de 8 palavras, `closing` a partir de 10, `contextBlurb` a partir de 60 caracteres, `caption` a partir de 300. **Não existe diferença mínima entre os slides.** Nunca peça para acrescentar texto só para bater número: quem decide se há o que aprofundar é a escrita.
 
 **Como contar:** conte com código, nunca de cabeça. Os `**` dos destaques **não contam** em `interpretationA` e `interpretationB`, porque o gerador os transforma em estilo e eles não ocupam espaço na tela. Cada `\n\n` conta 2.
 

@@ -2925,6 +2925,26 @@
   `;
     }
 
+    /* Letra do corpo dos slides 01 e 02 (linha principal): cresce quando o texto
+       é curto. Parte de CORPO_MAX e desce de 1 em 1 px até os dois textos caberem
+       na caixa, com folga; os dois slides ficam com o mesmo tamanho, para a letra
+       não mudar no meio do carrossel. Texto que não cabe nem em CORPO_MIN fica em
+       CORPO_MIN, como era antes de existir o ajuste (o teto das skills evita isso).
+       Mede no stage (tamanho real) e copia o tamanho para o preview. */
+    const CORPO_MAX = 42, CORPO_MIN = 31, CORPO_FOLGA = 0.94;
+    let corpoPronto = Promise.resolve();
+    function ajustarCorpo() {
+      const caixas = [...els.renderStage.querySelectorAll('.slide-f1 .body')];
+      if (!caixas.length) return null;
+      const aplicar = (px) => caixas.forEach((b) => { b.style.fontSize = px + 'px'; });
+      const cabe = () => caixas.every((b) => b.firstElementChild.offsetHeight <= b.clientHeight * CORPO_FOLGA);
+      let px = CORPO_MAX;
+      aplicar(px);
+      while (!cabe() && px > CORPO_MIN) aplicar(--px);
+      els.slidesContainer.querySelectorAll('.slide-f1 .body').forEach((b) => { b.style.fontSize = px + 'px'; });
+      return px;
+    }
+
     function buildTextSlide(d, { sectionNum, label, body, slideIdx, inkVars, wmUrl, wmPos }) {
       // F1 · mobília Brody sobre texto intacto: número-forma gigante + barra
       // pesada + rótulo na vertical + espinha de accent, tudo com a
@@ -3744,6 +3764,12 @@
 
       // onda decorativa do slide 4 indie (stage + preview)
       if (isIndie) paintIndieWaves();
+      // letra dos slides 01 e 02 do tamanho do texto; mede de novo quando as
+      // fontes chegam, porque a fonte de reserva tem outra largura
+      if (!isIndie) {
+        ajustarCorpo();
+        corpoPronto = document.fonts.ready.then(ajustarCorpo);
+      }
     }
 
     /* Event delegation pros pickers/reset de quote-color. Os elementos
@@ -3941,6 +3967,7 @@
       const stageEl = document.getElementById('stage-slide-' + i);
       if (!stageEl) return null;
       await noiseReady;
+      await corpoPronto;
       const canvas = await html2canvas(stageEl.firstElementChild, {
         width: 1080, height: 1350,
         windowWidth: 1080, windowHeight: 1350,

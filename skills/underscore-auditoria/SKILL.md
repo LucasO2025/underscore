@@ -36,7 +36,7 @@ O Lucas escolheu dois posts como referência do que funciona. Eles não são fon
 >
 > Aí o medo muda de tamanho. A narradora não sabe onde pôr as mãos e não dorme às três da manhã porque perdeu a testemunha, e sem ninguém olhando o corpo dela parou de saber o que fazer consigo mesmo. Existir virou uma coisa que só acontece enquanto o outro está vendo. É a mesma saudade que todo mundo canta, agora com a conta que ninguém diz em voz alta: sem aquele olhar em cima, você some junto.
 
-O que os dois têm: a afirmação é sobre **sentido**, não sobre o objeto; cada fato da letra vem seguido do que ele faz; há pelo menos uma frase que alguém repetiria ("A carne nem isso. É um corpo." / "sem aquele olhar em cima, você some junto"). Eles não são perfeitos e não são molde: não peça que um post se pareça com eles.
+O que os dois têm: a afirmação é sobre **sentido**, não sobre o objeto; cada fato da letra vem seguido do que ele faz; há pelo menos uma frase que alguém repetiria ("A carne nem isso. É um corpo." / "sem aquele olhar em cima, você some junto"). Eles não são perfeitos e não são molde: não peça que um post se pareça com eles. E são mais longos do que um slide 02 pode ter hoje (842 e 657 caracteres, contra o teto de 620): calibram o que o texto faz, nunca o tamanho. Não peça passo de cadeia a mais nem prova a mais para chegar perto deles.
 
 ## 3. Passo 0 — varredura literal, antes de qualquer leitura
 
@@ -166,7 +166,7 @@ O que o Passo 0 achou, mais os tiques que exigem julgamento. **Nunca decide sozi
 - [ ] **Tradução em aposto depois de citação** (do Passo 0)
 - [ ] Cauda de análise superficial
 - [ ] Travessão ou aspas curvas
-- [ ] Calque do inglês
+- [ ] Calque do inglês, ou falso amigo ("foi cortada em três horas" no sentido de gravada, "eventualmente" no sentido de no fim, "entrega um vocal")
 - [ ] Atribuição vaga
 - [ ] Data em numeral
 

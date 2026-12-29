@@ -88,9 +88,9 @@ Slide 01: como a música soava na época. Slide 02: como soa agora, e o que mudo
 
 ## 7. O que fica de fora
 
-**Esta é a parte do seu trabalho que ninguém mais faz.** A pesquisa levanta tudo e diz que as etapas seguintes descartam. A escrita não vai ver o dossiê. Se você não descartar, ninguém descarta, e o slide 02 vira quatro assuntos espremidos em 800 caracteres.
+**Esta é a parte do seu trabalho que ninguém mais faz.** A pesquisa levanta tudo e diz que as etapas seguintes descartam. A escrita não vai ver o dossiê. Se você não descartar, ninguém descarta, e o slide 02 vira quatro assuntos espremidos em 600 caracteres.
 
-- O slide 02 tem **uma afirmação** e **no máximo duas provas** (verso, momento da faixa ou fato).
+- O slide 02 tem **uma afirmação** e **no máximo duas provas** (verso, momento da faixa ou fato), **de preferência uma**. Com o slide mais curto, cada prova a mais tira espaço do que ela significa. A segunda só entra quando a primeira sozinha não sustenta a afirmação.
 - Todo o resto que é bom e não entra vai **nomeado** no campo "Fica de fora". Leituras que perderam, fatos curiosos que não servem à afirmação, versos bonitos que não provam nada. Se um fato bom sobrar, mande-o para a curiosidade ou para a caption; se não couber lá, ele fica de fora mesmo.
 - O slide 01 não percorre a letra. Se a escrita precisar de contexto para a afirmação do 02 fazer sentido, diga qual contexto, em uma linha.
 
@@ -130,16 +130,16 @@ Onde ele entra: slide 01, 02 ou 04, e a ligação com a leitura em uma linha. Ca
 Se nenhum fato servir, escreva "não há" e aponte a imagem mais concreta da letra.>
 
 ## Slide 01 — interpretação
-Alvo: <n> caracteres (450 a 650; teto 700)
+Alvo: <n> caracteres (390 a 500; teto 540)
 Consenso, em até duas frases: <qual>
 Afirmação própria, menor que a do 02 (opcional): <qual, ou "nenhuma">
 Contexto que o 02 precisa: <uma linha, ou "nenhum">
 
 ## Slide 02 — entrelinhas
-Alvo: <n> caracteres (650 a 800; teto 800)
+Alvo: <n> caracteres (480 a 580; teto 620)
 Afirmação: <uma frase>
 Cadeia: <o fato ou verso → o que ele implica → a consequência para quem ouve.
-Se o slide tiver espaço, diga até onde a cadeia pode ir: o passo seguinte, o momento exato da faixa.>
+Diga onde ela para: o último passo que muda alguma coisa. Passo que só repete o anterior fica de fora.>
 Provas (no máximo duas):
 - <trecho ou fato, com localização e grau>
 - <...>
@@ -179,7 +179,7 @@ Nada além. A escrita não abre o dossiê para procurar outros.>
 <O que o dossiê marcou como [não confirmado], e as leituras descartadas.>
 ```
 
-**Tamanho:** os tetos vêm da caixa de texto do gerador. Slide 01 com alvo de 450 a 650 e teto de 700; slide 02 com alvo de 650 a 800 e teto de 800. **Não existe diferença obrigatória entre os slides.** O alvo não é piso: ele existe porque foco é uma ideia só, não pouco texto. Quando o slide tem espaço, a cadeia vai mais fundo no mesmo ponto; nunca abre assunto novo nem percorre a letra para encher.
+**Tamanho:** slide 01 com alvo de 390 a 500 e teto de 540; slide 02 com alvo de 480 a 580 e teto de 620. Os números caíram uns 25% em dezembro de 2026, porque o texto era demais para quem lê no celular, e o gerador agora aumenta a letra quando o texto é mais curto. **Não existe diferença obrigatória entre os slides.** O alvo não é piso. Ele conta com uma ideia só e uma cadeia inteira, e é por isso que o "Fica de fora" pesa mais agora: um briefing com afirmação, duas provas, contexto e o insumo do Lucas não cabe em 580 caracteres. Quando não couber, corte no briefing, não deixe a escrita espremer.
 
 **Curiosidade:** é o slide que o leitor mais pula. Escolha para ela a melhor história do "Fica de fora", com gente, decisão ou acidente, e não o crédito técnico que sobrou. "O título saiu de um sample" é ficha; o leitor passa.
 

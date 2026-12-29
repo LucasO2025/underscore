@@ -229,6 +229,7 @@ Nenhum nome de veículo, nenhuma nota de crítica, nenhum "a crítica diz". O qu
 - **Transição genérica**: "vale destacar", "é importante notar que", "curiosamente", "além disso", "nesse sentido", "em suma".
 - **Press release**: "o disco destaca-se", "o icônico álbum", "lendário".
 - **Entusiasmo performado**: incrível, impressionante, belíssimo, magistral.
+- **Falso amigo** vindo da pesquisa em inglês: gravar, não "cortar" (*cut*); lançar, não "liberar" (*release*); estrofe, não "verso" (*verse*); letra, não "líricas" (*lyrics*). A tabela inteira está na seção 9 da `underscore-escrita`.
 
 O critério real não é a lista. É: essa é uma palavra que ele usaria falando com um amigo?
 

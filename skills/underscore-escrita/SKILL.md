@@ -78,27 +78,33 @@ O post tem quatro posições de texto: `hook`, slide 01, slide 02 e `closing`. C
 
 **Desenvolver não é repetir.** Voltar à afirmação depois de uma prova, para dizer o que ela muda, é desenvolvimento. Dizer a mesma frase com outras palavras é repetição. Se for cortar repetição, corte a formulação mais fraca e **nunca deixe o slide sem a afirmação**.
 
-**Foco é uma ideia, não pouco texto.** A reclamação que gerou estas regras foi de posts que falavam da música inteira e não diziam nada. O conserto é um assunto só, e não um slide curto. Num teste real, o slide 01 saiu com 315 caracteres e ocupou metade da tela do gerador: comunicava, mas deixava espaço que podia ter aprofundado a leitura. Quando sobrar tela, **use o espaço para cavar mais fundo no mesmo ponto**:
+**Curto, e com a cadeia inteira.** Até dezembro de 2026 os slides 01 e 02 tinham de 100 a 165 palavras cada, e isso era texto demais para quem lê no celular: numa avaliação de fora, legibilidade foi a nota mais baixa do perfil, e um comentário com 67 curtidas já tinha reclamado do tamanho da letra. Os alvos caíram uns 25% (seção 13), e o gerador agora aumenta a letra quando o texto é mais curto. Slide curto não deixa mais tela vazia, então não existe espaço para preencher.
 
-- mais um passo da cadeia (o que isso implica, e o que isso implica depois);
-- a segunda prova que o briefing liberou;
-- o que muda para quem ouve, ou onde exatamente na faixa isso acontece;
-- o juízo de quem escreve sobre aquele momento.
+Curto não é raso. A reclamação que gerou estas regras foi de posts que falavam da música inteira e não diziam nada, e o conserto continua sendo um assunto só. O slide 02 continua precisando da cadeia: o fato ou o verso, o que ele implica, a consequência para quem ouve. O que muda é o que entra além dela.
 
-Nunca use o espaço para abrir um assunto do "Fica de fora", para percorrer a letra ou para recontar o que já foi dito. Se não há mais nada a cavar, o slide termina antes, e está certo.
+**Para caber, corte nesta ordem:**
+
+1. relato que não prepara nenhuma explicação;
+2. a segunda formulação da afirmação (fica a mais forte);
+3. a segunda prova, quando a primeira já sustenta a afirmação;
+4. contexto no slide 01 além do que o 02 precisa para fazer sentido;
+5. o passo da cadeia que repete o anterior com outras palavras.
+
+**Nunca corte** a afirmação, a frase que fica, o momento que o Lucas ama nem a frase com o fato do gancho que o briefing pôs no slide. Se o texto só cabe cortando uma dessas, o briefing pediu coisa demais: escreva isso no topo do arquivo.
+
+Nunca abra um assunto do "Fica de fora", não percorra a letra e não reconte o que já foi dito. Se a cadeia fecha antes do alvo, o slide termina antes, e está certo.
 
 ## 5. Quebra de parágrafo
 
-**Bloco único de oitocentos caracteres num slide de celular é um paredão, e o leitor passa direto.**
+**Bloco único de quinhentos caracteres num slide de celular é um paredão, e o leitor passa direto.** Com a letra maior, um parágrafo de 330 caracteres já ocupa umas sete linhas.
 
 A quebra é `\n\n` dentro da string do campo. O gerador renderiza cada trecho como parágrafo separado, com respiro visual entre eles.
 
 **A regra é por tamanho, e não é opcional:**
 
-- **Até 450 caracteres:** bloco único está ótimo.
-- **De 450 a 700:** pelo menos uma quebra.
-- **Acima de 700:** pelo menos uma quebra, e considere duas.
-- **Nenhum parágrafo passa de 450 caracteres**, em nenhum slide.
+- **Até 330 caracteres:** bloco único está ótimo.
+- **Acima de 330:** pelo menos uma quebra.
+- **Nenhum parágrafo passa de 330 caracteres**, em nenhum slide.
 
 **Onde quebrar é decisão de argumento, nunca de contagem.** A quebra cai onde o texto vira: entre o fato e o que ele significa, antes ou depois da citação que pivota o argumento, e **no slide 02, no ponto exato da virada**. Não quebre no meio de um movimento só para cumprir a contagem.
 
@@ -196,6 +202,35 @@ O critério real não é a lista: isso é palavra que eu usaria falando com um a
 
 **Tipografia:** emoji em lugar nenhum. Aspas retas sempre. Vírgula serial não existe em português.
 
+### Falso amigo e tradução literal
+
+Quase todas as fontes são em inglês, e o que chega no briefing já passou por uma tradução. Palavra traduzida ao pé da letra é o vestígio de tradução que o leitor mais nota, e às vezes muda o fato. Num post publicado saiu "a faixa inteira foi cortada em três horas", do inglês *cut*, que ali quer dizer gravar: quem lê entende que a música foi editada.
+
+| Na fonte em inglês | Em português | Não escreva |
+|---|---|---|
+| *cut* (a track, a song, a demo) | gravar | cortar ("foi cortada em três horas"). Cortar só no sentido de tirar: "cortou a faixa do disco" |
+| *verse* | estrofe | verso, quando é o bloco inteiro ("the second verse" é a segunda estrofe) |
+| *line* | verso | linha |
+| *record* (verbo e substantivo) | gravar; disco | registrar; recorde |
+| *release* | lançar; lançamento | liberar, soltar |
+| *deliver* (a vocal, a performance) | cantar, tocar | entregar ("entrega um vocal") |
+| *lyrics* | letra | líricas |
+| *session musician* | músico de estúdio | músico de sessão |
+| *support act*, *to support* (a tour) | banda de abertura; abrir os shows | suporte; suportar |
+| *eventually* | no fim, acabou | eventualmente |
+| *actually* | na verdade | atualmente |
+| *realize* | perceber, se dar conta | realizar |
+| *pretend* | fingir | pretender |
+| *assume* | supor | assumir |
+| *attend* | ir a, frequentar | atender |
+| *college* | faculdade | colégio |
+| *parents* | pais | parentes |
+| *novel* | romance | novela |
+| *costume* | fantasia, figurino | costume |
+| *sensible* | sensato | sensível |
+
+**Teste:** a frase soa como alguém contando a história para um amigo, ou como legenda traduzida? Se o briefing trouxer um termo estranho, escreva o que ele quer dizer, e se não der para saber, aponte no topo do arquivo em vez de adivinhar.
+
 ## 10. Recursos de impacto
 
 Aforismo, antítese, pergunta retórica e tríade dão drama ao texto, e a falta deles é parte do que deixou os posts sem alma. O que denuncia texto de máquina não é o recurso. É ele aparecer em todo bloco e caber em qualquer música.
@@ -261,12 +296,14 @@ O que denuncia não é o comprimento das frases. **É a arquitetura delas ser se
 Os exemplos calibram, não são molde. **Não comece dois posts seguidos com a mesma construção** ("Fulano escreveu..."): varie entre quem fez, o que aconteceu, quando e com o quê.
 
 ### interpretationA (slide 01)
-**Alvo de 450 a 650 caracteres, teto de 700** (é o que cabe na caixa de texto do gerador). Abaixo de 450, pergunte o que falta aprofundar (seção 4); não preencha com descrição. Quebra de parágrafo pela seção 5.
+**Alvo de 390 a 500 caracteres, teto de 540.** Acima do alvo, corte pela ordem da seção 4. Abaixo de 390, confira se o slide fez o que precisava; se fez, deixe, e nunca preencha com descrição. Quebra de parágrafo pela seção 5.
 
 Consenso em até duas frases, situando quem fala. **Nunca percorre a letra em ordem.** Não abre com ficha técnica, recepção crítica ou inventário de imagens. A última frase não entrega a afirmação do 02 (seção 4).
 
 ### interpretationB (slide 02)
-**Alvo de 650 a 800 caracteres, teto de 800** (acima disso o texto passa da caixa do gerador). Abaixo de 650, pergunte o que falta aprofundar (seção 4); não preencha com descrição. Não existe diferença obrigatória de tamanho entre os slides.
+**Alvo de 480 a 580 caracteres, teto de 620.** Acima do alvo, corte pela ordem da seção 4. Abaixo de 480, confira se a cadeia está inteira; se está, deixe, e nunca preencha com descrição. Não existe diferença obrigatória de tamanho entre os slides.
+
+**Por que estes números.** O gerador aumenta a letra até o texto encher a caixa, com o mesmo tamanho nos slides 01 e 02, e o slide mais longo decide esse tamanho. Medido no gerador: até uns 480 caracteres no slide mais longo, a letra fica em 37 ou 38 px; até 620, em 34 ou 35; com 800, como era antes, volta para 31.
 
 Abre diferente do slide 01. Segue a cadeia do briefing (seção 3). A quebra cai na virada.
 
@@ -336,13 +373,13 @@ Conte os caracteres de A e de B e escreva os números. Depois leia os quatro tex
 7. **Entendi de primeira?** Precisou voltar para saber quem fala ou o que é "isso"?
 8. **Recursos de impacto.** Quantos, em quais blocos, todos passam no teste da troca? Algum repetido? Todos os blocos terminam em golpe?
 9. **Citações e destaques.** Cada slide de análise tem uma citação, não a mesma nos dois, nenhuma seguida de tradução em aposto? Os destaques (`**...**`) são no máximo dois por slide, em parágrafos diferentes, curtos, do post, e passam no teste da troca?
-10. **Quebra de parágrafo.** Algum bloco passa de 450 caracteres sem `\n\n`?
+10. **Quebra de parágrafo.** Algum bloco passa de 330 caracteres sem `\n\n`?
 11. **Tem "o Lucas" em algum lugar?** O post é em primeira pessoa.
 12. **O que o Lucas ama está no post?** Se o insumo disse, está?
-13. **Sobrou tela?** Slide 01 abaixo de 450 ou slide 02 abaixo de 650: tem mais um passo da mesma ideia para dar? Se tem, dê. Se não tem, deixe.
+13. **Passou do alvo?** Slide 01 acima de 500 ou slide 02 acima de 580: corte pela ordem da seção 4 antes de gravar. Abaixo do alvo, só confira se a cadeia está inteira.
 14. **A curiosidade conta uma história?** Alguém leria o slide 4 até o fim, ou passaria?
 15. **O gancho para o dedo?** Leia só ele. Tem nome, tem um fato e dá para entender sem conhecer a música? **Aponte o slide e a frase em que o fato aparece.** Se só está na caption, não passou.
 
-Depois confira: nenhuma ficha técnica nos slides, no máximo uma atribuição e por extenso, nenhuma citação de terceiro concluindo o slide, no máximo um dois-pontos, travessão zero, "não é X, é Y" zero, anúncio de revelação zero, nenhum fato fora dos "Fatos autorizados", nenhuma biografia fora do insumo, nada do "Fica de fora" nos slides 01 e 02 (os itens marcados "curiosidade" ou "caption" vão só para esses campos).
+Depois confira: nenhuma ficha técnica nos slides, no máximo uma atribuição e por extenso, nenhuma citação de terceiro concluindo o slide, no máximo um dois-pontos, travessão zero, "não é X, é Y" zero, anúncio de revelação zero, nenhum falso amigo da tabela da seção 9, nenhum fato fora dos "Fatos autorizados", nenhuma biografia fora do insumo, nada do "Fica de fora" nos slides 01 e 02 (os itens marcados "curiosidade" ou "caption" vão só para esses campos).
 
 Esta passada reduz o problema, não o elimina: você é quem escreveu, então é quem menos sente o cheiro.
