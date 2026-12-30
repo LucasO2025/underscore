@@ -1,5 +1,11 @@
 [
   {
+    "nome": "olivia-rodrigo-the-cure",
+    "titulo": "the cure — Olivia Rodrigo",
+    "tipo": "musica",
+    "quando": "2026-12-30T13:52:55Z"
+  },
+  {
     "nome": "the-antlers-kettering",
     "titulo": "Kettering — The Antlers",
     "tipo": "musica",
@@ -82,12 +88,6 @@
     "titulo": "White Seal (Shell & Spine) — Candy Claws",
     "tipo": "musica",
     "quando": "2026-12-27T23:34:33Z"
-  },
-  {
-    "nome": "olivia-rodrigo-the-cure",
-    "titulo": "the cure — Olivia Rodrigo",
-    "tipo": "musica",
-    "quando": "2026-12-27T23:34:31Z"
   },
   {
     "nome": "lizzy-mcalpine-ceilings",

@@ -1,10 +1,10 @@
 {
   "tipo": "musica",
   "titulo": "the cure — Olivia Rodrigo",
-  "issue": 12,
-  "quando": "2026-12-27T23:34:31Z",
+  "issue": 36,
+  "quando": "2026-12-30T13:52:55Z",
   "capa": "capa.jpg",
-  "foto": null,
+  "foto": "foto.jpg",
   "slides23": null,
   "waveform": [
     0.134,
@@ -64,12 +64,11 @@
     0.338,
     0.139
   ],
-  "credito_foto": null,
+  "credito_foto": "Missvain · CC BY 4.0",
   "fontes": {
     "capa": "iTunes (Olivia Rodrigo — you seem pretty sad for a girl so in love)",
+    "foto": "link do JSON",
     "waveform": "prévia de 30 s"
   },
-  "avisos": [
-    "foto do slide 4: não veio. O slide usa a capa; para trocar, escolha a foto no gerador."
-  ]
+  "avisos": []
 }
