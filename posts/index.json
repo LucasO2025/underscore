@@ -1,5 +1,11 @@
 [
   {
+    "nome": "tyler-the-creator-like-him",
+    "titulo": "Like Him — Tyler, the Creator",
+    "tipo": "musica",
+    "quando": "2026-12-30T14:35:33Z"
+  },
+  {
     "nome": "bjork-unravel",
     "titulo": "Unravel — Björk",
     "tipo": "musica",
@@ -64,12 +70,6 @@
     "titulo": "Mio Cristo Piange Diamanti — Rosalía",
     "tipo": "musica",
     "quando": "2026-12-27T23:34:55Z"
-  },
-  {
-    "nome": "tyler-the-creator-like-him",
-    "titulo": "Like Him — Tyler, the Creator",
-    "tipo": "musica",
-    "quando": "2026-12-27T23:34:45Z"
   },
   {
     "nome": "kendrick-lamar-sing-about-me-i-m-dying-of-thirst",
