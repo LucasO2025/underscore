@@ -1,5 +1,11 @@
 [
   {
+    "nome": "deftones-change-in-the-house-of-flies",
+    "titulo": "Change (In the House of Flies) — Deftones",
+    "tipo": "musica",
+    "quando": "2026-12-30T16:15:32Z"
+  },
+  {
     "nome": "bloc-party-banquet",
     "titulo": "Banquet — Bloc Party",
     "tipo": "musica",
@@ -142,12 +148,6 @@
     "titulo": "Papaoutai — Stromae",
     "tipo": "musica",
     "quando": "2026-12-27T23:14:00Z"
-  },
-  {
-    "nome": "deftones-change-in-the-house-of-flies",
-    "titulo": "Change (In the House of Flies) — Deftones",
-    "tipo": "musica",
-    "quando": "2026-12-27T23:12:29Z"
   },
   {
     "nome": "tracy-chapman-fast-car",
