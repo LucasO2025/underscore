@@ -1,5 +1,11 @@
 [
   {
+    "nome": "bloc-party-banquet",
+    "titulo": "Banquet — Bloc Party",
+    "tipo": "musica",
+    "quando": "2026-12-30T16:13:06Z"
+  },
+  {
     "nome": "tyler-the-creator-like-him",
     "titulo": "Like Him — Tyler, the Creator",
     "tipo": "musica",
@@ -148,12 +154,6 @@
     "titulo": "Fast Car — Tracy Chapman",
     "tipo": "musica",
     "quando": "2026-12-27T23:11:01Z"
-  },
-  {
-    "nome": "bloc-party-banquet",
-    "titulo": "Banquet — Bloc Party",
-    "tipo": "musica",
-    "quando": "2026-12-27T23:10:12Z"
   },
   {
     "nome": "cameron-winter-0",
