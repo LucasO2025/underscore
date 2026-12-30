@@ -1,5 +1,11 @@
 [
   {
+    "nome": "the-antlers-kettering",
+    "titulo": "Kettering — The Antlers",
+    "tipo": "musica",
+    "quando": "2026-12-30T11:08:56Z"
+  },
+  {
     "nome": "the-rolling-stones-sympathy-for-the-devil",
     "titulo": "Sympathy for the Devil — The Rolling Stones",
     "tipo": "musica",
@@ -54,14 +60,14 @@
     "quando": "2026-12-27T23:34:55Z"
   },
   {
-    "nome": "kendrick-lamar-sing-about-me-i-m-dying-of-thirst",
-    "titulo": "Sing About Me, I'm Dying of Thirst — Kendrick Lamar",
+    "nome": "tyler-the-creator-like-him",
+    "titulo": "Like Him — Tyler, the Creator",
     "tipo": "musica",
     "quando": "2026-12-27T23:34:45Z"
   },
   {
-    "nome": "tyler-the-creator-like-him",
-    "titulo": "Like Him — Tyler, the Creator",
+    "nome": "kendrick-lamar-sing-about-me-i-m-dying-of-thirst",
+    "titulo": "Sing About Me, I'm Dying of Thirst — Kendrick Lamar",
     "tipo": "musica",
     "quando": "2026-12-27T23:34:45Z"
   },
