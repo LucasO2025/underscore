@@ -1,5 +1,11 @@
 [
   {
+    "nome": "ethel-cain-strangers",
+    "titulo": "Strangers — Ethel Cain",
+    "tipo": "musica",
+    "quando": "2026-12-30T16:17:32Z"
+  },
+  {
     "nome": "deftones-change-in-the-house-of-flies",
     "titulo": "Change (In the House of Flies) — Deftones",
     "tipo": "musica",
@@ -88,12 +94,6 @@
     "titulo": "Sing About Me, I'm Dying of Thirst — Kendrick Lamar",
     "tipo": "musica",
     "quando": "2026-12-27T23:34:45Z"
-  },
-  {
-    "nome": "ethel-cain-strangers",
-    "titulo": "Strangers — Ethel Cain",
-    "tipo": "musica",
-    "quando": "2026-12-27T23:34:39Z"
   },
   {
     "nome": "candy-claws-white-seal-shell-spine",

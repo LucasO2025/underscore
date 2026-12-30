@@ -1,10 +1,10 @@
 {
   "tipo": "musica",
   "titulo": "Strangers — Ethel Cain",
-  "issue": 15,
-  "quando": "2026-12-27T23:34:39Z",
+  "issue": 41,
+  "quando": "2026-12-30T16:17:32Z",
   "capa": "capa.jpg",
-  "foto": null,
+  "foto": "foto.jpg",
   "slides23": null,
   "waveform": [
     0.174,
@@ -64,12 +64,11 @@
     0.502,
     0.457
   ],
-  "credito_foto": null,
+  "credito_foto": "Tookapic · CC0",
   "fontes": {
     "capa": "iTunes (Ethel Cain — Preacher’s Daughter)",
+    "foto": "link do JSON",
     "waveform": "prévia de 30 s"
   },
-  "avisos": [
-    "foto do slide 4: não veio. O slide usa a capa; para trocar, escolha a foto no gerador."
-  ]
+  "avisos": []
 }
