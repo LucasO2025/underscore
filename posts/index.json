@@ -1,5 +1,11 @@
 [
   {
+    "nome": "depeche-mode-enjoy-the-silence",
+    "titulo": "Enjoy the Silence — Depeche Mode",
+    "tipo": "musica",
+    "quando": "2026-12-30T16:55:51Z"
+  },
+  {
     "nome": "ethel-cain-strangers",
     "titulo": "Strangers — Ethel Cain",
     "tipo": "musica",
@@ -160,12 +166,6 @@
     "titulo": "$0 — Cameron Winter",
     "tipo": "musica",
     "quando": "2026-12-27T23:08:45Z"
-  },
-  {
-    "nome": "depeche-mode-enjoy-the-silence",
-    "titulo": "Enjoy the Silence — Depeche Mode",
-    "tipo": "musica",
-    "quando": "2026-12-27T00:09:44Z"
   },
   {
     "nome": "kinoko-teikoku-chronostasis",

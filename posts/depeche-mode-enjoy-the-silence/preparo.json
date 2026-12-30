@@ -1,8 +1,8 @@
 {
   "tipo": "musica",
   "titulo": "Enjoy the Silence — Depeche Mode",
-  "issue": 5,
-  "quando": "2026-12-27T00:09:44Z",
+  "issue": 42,
+  "quando": "2026-12-30T16:55:51Z",
   "capa": "capa.jpg",
   "foto": "foto.jpg",
   "slides23": null,
@@ -64,10 +64,10 @@
     0.505,
     0.93
   ],
-  "credito_foto": null,
+  "credito_foto": "Alberto Cabello from Vitoria Gasteiz · CC BY 2.0",
   "fontes": {
     "capa": "iTunes (Depeche Mode — Violator (Deluxe))",
-    "foto": "anexo da issue",
+    "foto": "link do JSON",
     "waveform": "prévia de 30 s"
   },
   "avisos": []
