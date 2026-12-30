@@ -1,5 +1,11 @@
 [
   {
+    "nome": "bjork-unravel",
+    "titulo": "Unravel — Björk",
+    "tipo": "musica",
+    "quando": "2026-12-30T14:27:09Z"
+  },
+  {
     "nome": "olivia-rodrigo-the-cure",
     "titulo": "the cure — Olivia Rodrigo",
     "tipo": "musica",
@@ -40,12 +46,6 @@
     "titulo": "Eyes Without a Face — Billy Idol",
     "tipo": "musica",
     "quando": "2026-12-30T03:12:15Z"
-  },
-  {
-    "nome": "bjork-unravel",
-    "titulo": "Unravel — Björk",
-    "tipo": "musica",
-    "quando": "2026-12-28T12:12:59Z"
   },
   {
     "nome": "kate-bush-this-woman-s-work",
